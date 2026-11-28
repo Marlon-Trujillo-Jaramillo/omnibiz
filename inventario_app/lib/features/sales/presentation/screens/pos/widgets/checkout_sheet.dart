@@ -15,6 +15,7 @@ import 'package:inventario_app/core/receipt_service.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
 import 'package:inventario_app/shared/providers/current_store_provider.dart';
 import 'customer_selector.dart';
+import 'sale_celebration.dart';
 
 final _paymentMethodProvider = StateProvider.autoDispose<String>(
   (ref) => PaymentMethods.cash,
@@ -272,14 +273,12 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
     ref.invalidate(productsProvider);
     cartNotifier.clear();
     if (mounted) {
-      final messenger = ScaffoldMessenger.of(context);
+      final amount = ref.formatSaleMoney(sale.totalAmount, sale.currencyCode);
+      // El overlay raíz sobrevive al cierre de los modales.
+      SaleCelebration.show(context, saleId: sale.id, amount: amount);
       // Cierra sólo los modales (sheet de cobro y, en móvil, el del carrito):
       // el cajero sigue en el POS para la siguiente venta.
       Navigator.of(context).popUntil((r) => r is! PopupRoute);
-      messenger.showOmni(
-        'Venta #${sale.id} registrada · ${ref.formatSaleMoney(sale.totalAmount, sale.currencyCode)}',
-        tone: OmniTone.success,
-      );
     }
 
     // Fire-and-forget: saves PDF in the background; any failure is silenced.
@@ -292,7 +291,7 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
     final storeId = ref.watch(currentStoreProvider);
     return OmniButton(
       label: 'Confirmar venta',
-      variant: OmniButtonVariant.brand,
+      variant: OmniButtonVariant.accent,
       onPressed: _loading || storeId == null ? null : () => _confirm(storeId),
       loading: _loading,
       fullWidth: true,

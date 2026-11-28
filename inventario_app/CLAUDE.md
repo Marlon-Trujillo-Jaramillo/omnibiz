@@ -129,11 +129,12 @@ GoRouter (`app_router.dart`, paths in `AppRoutes`). The redirect guard reads `au
 
 All UI imports `core/design_system/design_system.dart`. No inline `Color(0x…)`/`Colors.*`, `TextStyle(fontSize: …)` or magic sizes outside `tokens/`.
 
-- **Colors** `OmniPalette` (`tokens/omni_colors.dart`, the only place with color values): a `ThemeExtension` with `OmniPalette.light` / `OmniPalette.dark` (same identity: violet-indigo brand `#5B5BF7` → `#8B5CF6`; blue-graphite dark surfaces, cool off-white light). Read it with **`context.colors`** (never static colors). Fields: `bg`, `bgSurface`, `bgRaised`, `bgPanel`, `bgModal`, `bgPopup`, `bgSunken`; `border{Subtle,Muted,Weak}`; `text{Primary,Secondary,Muted,Disabled}`; `primary` (fill), `primaryText` (brand as text, AA), `primaryBg`, `onPrimary`, `brandEnd`; `success/warning/danger/info` + `*Bg` tints (AA on their tint in both themes), `dangerFill`; accents `purple/orange/teal`; `snackBg/onSnack`, `scrim`, `shadow`; helpers `brandGradient`, `cardShadow`, `floatingShadow`, `glow(color)`, `toneFg/toneBg(OmniTone)`.
+- **Colors** `OmniPalette` (`tokens/omni_colors.dart`, the only place with color values): a `ThemeExtension` with `OmniPalette.light` / `OmniPalette.dark` (same identity: pastel lavender brand `#C9C2F7` → lilac `#E3CCF5` with a mint accent `#B4EBD3` reserved for checkout; lavender-tinted graphite dark surfaces, lavender off-white light). Read it with **`context.colors`** (never static colors). Fields: `bg`, `bgSurface`, `bgRaised`, `bgPanel`, `bgModal`, `bgPopup`, `bgSunken`; `border{Subtle,Muted,Weak}`; `text{Primary,Secondary,Muted,Disabled}`; `primary` (pastel **fill only**, text on it is `onPrimary`, a dark lavender ink — never white), `primaryText` (brand as text **and for thin strokes**: focus rings, cursor, progress, chart lines, selected borders; a pastel stroke fails the 3:1 UI-component contrast), `primaryBg`, `onPrimary`, `brandEnd`, `brandAccent`/`onBrandAccent` (mint, only the checkout CTA and the sale celebration); `success/warning/danger/info` + `*Bg` tints (AA on their tint in both themes), `dangerFill` + `onDanger` (white; never reuse `onPrimary` on red); accents `purple/orange/teal`; `snackBg/onSnack`, `scrim`, `shadow`; helpers `brandGradient`, `cardShadow`, `floatingShadow`, `glow(color)`, `toneFg/toneBg(OmniTone)`.
 - **Typography** `OmniTypography` (colorless base scale) → use **`context.text.*`** (`displayLg/Md`, `headingLg/Md/Sm`, `bodyLg/Md/Sm`, `label`, `caption`, `overline`, `micro`, `moneySm/moneyMd`, `priceLg/priceXl/priceHero`, `keypad`). Money/quantities use tabular figures (money/price styles already do; `.tabular` extension otherwise).
 - **Spacing** `OmniSpacing`; **Radius** `OmniRadius` (+ `sheetTop`); **Sizes/motion** `OmniSizes` (icons, controls, avatars), `OmniMotion` (durations/curves); **Breakpoints** `OmniBreakpoints` + `OmniResponsiveCenter`, `context.isTablet`.
-- **Atoms**: `OmniButton` (primary/brand(gradient CTA)/secondary/ghost/danger; sm/md/lg/xl; `loading`, `trailing`), `OmniPressable`, `OmniTextField` (`tabularDigits`), `OmniBadge`, `OmniTag` (status pill), `OmniAvatar`, `OmniIconAvatar`, `OmniSelectableChip`, `OmniInputChip`, `OmniDragHandle`, `OmniSkeleton`/`OmniShimmer`/`OmniSkeletonTile|List|Card|Grid`.
-- **Molecules**: `OmniCard`, `OmniSectionHeader`, `OmniSearchBar`, `OmniStatCard`, `OmniEmptyState`/`OmniStateIllustration`, `OmniErrorState`, `OmniLoadingOverlay`, `OmniDialog` + `OmniDialogActions`, `OmniConfirmDialog.show(...)`, `OmniBanner`, `showOmniSheet` + `OmniSheetBody`, snackbars via `ScaffoldMessenger.of(context).showOmni(msg, tone:)`.
+- **Atoms**: `OmniButton` (primary/brand(gradient CTA)/accent(lime, checkout only)/secondary/ghost/danger; sm/md/lg/xl; `loading`, `trailing`), `OmniPressable`, `OmniTextField` (`tabularDigits`), `OmniBadge`, `OmniTag` (status pill), `OmniAvatar`, `OmniIconAvatar`, `OmniSelectableChip`, `OmniInputChip`, `OmniDragHandle`, `OmniSkeleton`/`OmniShimmer`/`OmniSkeletonTile|List|Card|Grid`.
+- **Molecules**: `OmniCard`, `OmniSectionHeader`, `OmniSearchBar`, `OmniStatCard`, `OmniEmptyState`/`OmniStateIllustration`, `OmniErrorState`, `OmniLoadingOverlay`, `OmniDialog` + `OmniDialogActions`, `OmniConfirmDialog.show(...)`, `OmniBanner`, `showOmniSheet` + `OmniSheetBody`, snackbars via `ScaffoldMessenger.of(context).showOmni(msg, tone:)`. A completed sale shows `SaleCelebration.show(...)` (`features/sales/.../pos/widgets/sale_celebration.dart`: non-blocking "¡Vendido!" overlay, respects reduced motion) instead of a snackbar.
+- **Feel (iOS-level detail)**: soft UI (subtle shadows, no hard borders), one or two animated elements per screen, 150–300 ms ease-out (springs via `OmniMotion.emphasized`), every animation respects `MediaQuery.disableAnimations`, haptics: light on add/select, medium on primary CTAs, heavy only on a completed sale. Touch targets ≥ 44 pt. Rive for illustrated motion (sale, empty states, onboarding); 3D only in onboarding and only if it stays at 60 fps on low-end Android.
 - Theme: `OmniTheme.light()/dark()` theme every Material component from the palette; `MaterialApp.themeMode` = `themeModeProvider`. Loading states use skeletons, not spinners. PDF receipts use `pdf` package units, not these tokens.
 
 ### Tests
@@ -161,3 +162,29 @@ storeFile=/Users/<you>/omnibiz-upload.jks   # absolute, or relative to android/a
 ```
 
 Then `flutter build apk --release` / `flutter build appbundle`.
+
+## How we work (model routing, cost and memory)
+
+Claude Code plans, owns the architecture/design system, reviews and verifies. Pick the cheapest
+model that can do the task right; escalate only after a failed attempt.
+
+| Work | Who / model |
+|---|---|
+| Codebase searches, reading package source, doc lookups | Claude subagent `Explore` with `model: haiku` |
+| Review a diff, debug a known failure, contrast/a11y checks | Claude subagent with `model: sonnet` |
+| Architecture, design system, data/migrations, security, final review | Claude main session |
+| Mechanical edits, renames, boilerplate, formatting | `opencode run -m opencode-go/mimo-v2.6-flash` |
+| Implementing a written spec (screen, widget + tests) | `opencode run -m opencode-go/kimi-k2.7-code` |
+| A task that failed twice, or tricky multi-file logic | `opencode run -m opencode-go/glm-5.2` |
+
+- Every delegated task gets an exact scope (files it may touch), acceptance checks
+  (`flutter analyze` 0 issues, `flutter test` green) and "no commits". Claude verifies the diff
+  before committing.
+- Design decisions go through the `ui-ux-pro-max` skill (palette, UX, motion) and the
+  `ui-ux-designer` agent for review; the user approves visual direction before it is coded.
+- Verify UI changes in the running app (Dart MCP `launch_app`/`widget_inspector`, or the web build
+  with Playwright), not only with tests.
+- Flutter: use the Homebrew SDK (3.44.6, same as CI). FVM's default 3.41.6 cannot resolve sembast 3.10.
+- Memory: save decisions, conventions and gotchas to Engram (project `omnibiz`) as they happen.
+- Never delete folders from the shell (a failed `cd` + relative delete wiped the home dir on
+  2026-11-28); use absolute paths and chain with `&&`.

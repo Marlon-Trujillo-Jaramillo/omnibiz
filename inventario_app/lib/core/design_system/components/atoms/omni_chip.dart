@@ -49,7 +49,9 @@ class OmniSelectableChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? c.primary : c.bgSurface,
               borderRadius: OmniRadius.fullAll,
-              border: Border.all(color: selected ? c.primary : c.borderMuted),
+              border: Border.all(
+                color: selected ? c.primaryText : c.borderMuted,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

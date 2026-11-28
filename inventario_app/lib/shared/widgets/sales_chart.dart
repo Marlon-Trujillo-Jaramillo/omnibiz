@@ -121,7 +121,7 @@ class SalesChart extends ConsumerWidget {
                               getDotPainter: (_, __, ___, ____) =>
                                   FlDotCirclePainter(
                                     radius: 5,
-                                    color: c.primary,
+                                    color: c.primaryText,
                                     strokeWidth: 2,
                                     strokeColor: c.bgSurface,
                                   ),
@@ -178,9 +178,7 @@ class SalesChart extends ConsumerWidget {
                         isCurved: true,
                         curveSmoothness: 0.3,
                         preventCurveOverShooting: true,
-                        gradient: LinearGradient(
-                          colors: [c.primary, c.brandEnd],
-                        ),
+                        color: c.primaryText,
                         barWidth: 3,
                         isStrokeCapRound: true,
                         dotData: FlDotData(
@@ -188,7 +186,7 @@ class SalesChart extends ConsumerWidget {
                           getDotPainter: (_, __, ___, ____) =>
                               FlDotCirclePainter(
                                 radius: 4.5,
-                                color: c.brandEnd,
+                                color: c.primaryText,
                                 strokeWidth: 2.5,
                                 strokeColor: c.bgSurface,
                               ),
@@ -197,7 +195,7 @@ class SalesChart extends ConsumerWidget {
                           show: true,
                           gradient: LinearGradient(
                             colors: [
-                              c.primary.withAlpha(c.isDark ? 70 : 45),
+                              c.primary.withAlpha(c.isDark ? 70 : 120),
                               c.primary.withAlpha(0),
                             ],
                             begin: Alignment.topCenter,

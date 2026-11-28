@@ -178,7 +178,7 @@ class _MobileCheckoutBar extends ConsumerWidget {
               const SizedBox(width: OmniSpacing.md),
               OmniButton(
                 label: 'Cobrar',
-                variant: OmniButtonVariant.brand,
+                variant: OmniButtonVariant.accent,
                 size: OmniButtonSize.lg,
                 onPressed: count > 0 ? onCheckout : null,
                 icon: LucideIcons.wallet,

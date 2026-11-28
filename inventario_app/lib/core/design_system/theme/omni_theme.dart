@@ -26,7 +26,7 @@ abstract final class OmniTheme {
       tertiary: p.teal,
       onTertiary: p.onPrimary,
       error: p.danger,
-      onError: p.onPrimary,
+      onError: p.onDanger,
       errorContainer: p.dangerBg,
       onErrorContainer: p.danger,
       surface: p.bgSurface,
@@ -354,7 +354,7 @@ abstract final class OmniTheme {
         border: inputBorder(p.borderSubtle),
         enabledBorder: inputBorder(p.borderSubtle),
         disabledBorder: inputBorder(p.borderSubtle),
-        focusedBorder: inputBorder(p.primary, OmniSizes.focusRing),
+        focusedBorder: inputBorder(p.primaryText, OmniSizes.focusRing),
         errorBorder: inputBorder(p.danger),
         focusedErrorBorder: inputBorder(p.danger, OmniSizes.focusRing),
         labelStyle: text.bodyMedium!.copyWith(color: p.textMuted),
@@ -376,7 +376,7 @@ abstract final class OmniTheme {
         suffixIconColor: p.textMuted,
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: p.primary,
+        cursorColor: p.primaryText,
         selectionColor: p.primary.withAlpha(70),
         selectionHandleColor: p.primary,
       ),
@@ -419,11 +419,12 @@ abstract final class OmniTheme {
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.primary : p.borderWeak,
+          (s) =>
+              s.contains(WidgetState.selected) ? p.primaryText : p.borderWeak,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: p.primary,
+        color: p.primaryText,
         linearTrackColor: p.bgRaised,
         circularTrackColor: OmniPalette.transparent,
         refreshBackgroundColor: p.bgSurface,

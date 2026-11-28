@@ -352,7 +352,7 @@ class _CartSummary extends ConsumerWidget {
           const SizedBox(height: OmniSpacing.base),
           OmniButton(
             label: 'Cobrar',
-            variant: OmniButtonVariant.brand,
+            variant: OmniButtonVariant.accent,
             onPressed: itemCount == 0 ? null : onCheckout,
             fullWidth: true,
             size: OmniButtonSize.xl,
