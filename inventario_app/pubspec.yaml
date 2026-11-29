@@ -56,6 +56,7 @@ dependencies:
   url_launcher: ^6.3.3
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
@@ -121,3 +122,21 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Ícono de la app: `dart run flutter_launcher_icons` regenera todas las
+# plataformas desde assets/icon/ (fuentes SVG en la misma carpeta).
+flutter_launcher_icons:
+  image_path: assets/icon/icon_full.png
+  android: true
+  adaptive_icon_background: "#DED2F8"
+  adaptive_icon_foreground: assets/icon/icon_foreground.png
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/icon/icon_full.png
+    background_color: "#F6F5FC"
+    theme_color: "#C9C2F7"
+  macos:
+    generate: true
+    image_path: assets/icon/icon_full.png
