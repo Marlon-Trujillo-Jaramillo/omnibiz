@@ -151,12 +151,14 @@ class _FilterBar extends ConsumerWidget {
 
 IconData _methodIcon(String method) => switch (method) {
   PaymentMethods.card => LucideIcons.creditCard,
+  PaymentMethods.breb => LucideIcons.qrCode,
   PaymentMethods.credit => LucideIcons.notebookPen,
   _ => LucideIcons.banknote,
 };
 
 OmniTone _methodTone(String method) => switch (method) {
   PaymentMethods.card => OmniTone.info,
+  PaymentMethods.breb => OmniTone.brand,
   PaymentMethods.credit => OmniTone.warning,
   _ => OmniTone.success,
 };

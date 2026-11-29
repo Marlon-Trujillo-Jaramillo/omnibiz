@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:inventario_app/app/router/app_routes.dart';
+import 'package:inventario_app/shared/providers/breb_key_provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/error/error_mapper.dart';
@@ -83,6 +87,16 @@ class CheckoutSheet extends ConsumerWidget {
                   )
                 : const SizedBox(width: double.infinity),
           ),
+          AnimatedSize(
+            duration: OmniMotion.base,
+            curve: OmniMotion.standard,
+            child: method == PaymentMethods.breb
+                ? Padding(
+                    padding: const EdgeInsets.only(top: OmniSpacing.md),
+                    child: _BrebPanel(total: total),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
           const SizedBox(height: OmniSpacing.xl),
           _ConfirmButton(
             total: total,
@@ -144,32 +158,43 @@ class _PaymentMethodSelector extends ConsumerWidget {
 
   static IconData _icon(String m) => switch (m) {
     PaymentMethods.card => LucideIcons.creditCard,
+    PaymentMethods.breb => LucideIcons.qrCode,
     PaymentMethods.credit => LucideIcons.notebookPen,
     _ => LucideIcons.banknote,
   };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SegmentedButton<String>(
-      showSelectedIcon: false,
-      expandedInsets: EdgeInsets.zero,
-      style: const ButtonStyle(
-        minimumSize: WidgetStatePropertyAll(
-          Size(OmniSizes.controlLg, OmniSizes.controlLg),
-        ),
-      ),
-      segments: [
-        for (final m in PaymentMethods.all)
-          ButtonSegment(
-            value: m,
-            label: Text(m),
-            icon: Icon(_icon(m), size: OmniSizes.iconMd),
-            enabled: m != PaymentMethods.credit || creditEnabled,
+    // Cuatro métodos no caben con ícono y texto en un teléfono: por debajo de
+    // ~110 px por botón se muestra solo el texto, que nunca se parte.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth / PaymentMethods.all.length < 110;
+        return SegmentedButton<String>(
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          style: const ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(
+              Size(OmniSizes.controlLg, OmniSizes.controlLg),
+            ),
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: OmniSpacing.xs),
+            ),
           ),
-      ],
-      selected: {selected},
-      onSelectionChanged: (s) =>
-          ref.read(_paymentMethodProvider.notifier).state = s.first,
+          segments: [
+            for (final m in PaymentMethods.all)
+              ButtonSegment(
+                value: m,
+                label: Text(m, maxLines: 1, softWrap: false),
+                icon: narrow ? null : Icon(_icon(m), size: OmniSizes.iconMd),
+                enabled: m != PaymentMethods.credit || creditEnabled,
+              ),
+          ],
+          selected: {selected},
+          onSelectionChanged: (s) =>
+              ref.read(_paymentMethodProvider.notifier).state = s.first,
+        );
+      },
     );
   }
 }
@@ -289,14 +314,155 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
   Widget build(BuildContext context) {
     // Sin sucursal cargada no se puede vender (nunca se escribe storeId 0).
     final storeId = ref.watch(currentStoreProvider);
+    // Bre-B sin llave configurada: no hay a dónde transferir.
+    final brebMissing =
+        widget.method == PaymentMethods.breb &&
+        ref.watch(brebKeyProvider) == null;
     return OmniButton(
       label: 'Confirmar venta',
       variant: OmniButtonVariant.accent,
-      onPressed: _loading || storeId == null ? null : () => _confirm(storeId),
+      onPressed: _loading || storeId == null || brebMissing
+          ? null
+          : () => _confirm(storeId),
       loading: _loading,
       fullWidth: true,
       size: OmniButtonSize.xl,
       icon: LucideIcons.checkCircle2,
+    );
+  }
+}
+
+// ── Bre-B ─────────────────────────────────────────────────────────────────────
+
+/// Datos para que el cliente pague por Bre-B desde su banco: la llave del
+/// negocio y el monto exacto, cada uno con su botón de copiar. La app no
+/// verifica el pago: el cajero confirma la venta cuando lo ve en su cuenta.
+class _BrebPanel extends ConsumerWidget {
+  const _BrebPanel({required this.total});
+  final int total;
+
+  /// Monto sin símbolo ni separadores, como lo piden las apps de banco.
+  static String _plainAmount(int cents) =>
+      cents % 100 == 0 ? '${cents ~/ 100}' : (cents / 100).toStringAsFixed(2);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final key = ref.watch(brebKeyProvider);
+    if (key == null) {
+      return OmniBanner(
+        tone: OmniTone.warning,
+        icon: LucideIcons.qrCode,
+        title: 'Falta tu llave Bre-B',
+        message:
+            'Configúrala en Ajustes para cobrar por transferencia inmediata.',
+        trailing: TextButton(
+          onPressed: () =>
+              context.push('${AppRoutes.dashboardBase}/${AppRoutes.settings}'),
+          child: const Text('Configurar'),
+        ),
+      );
+    }
+    final type = BrebKey.typeOf(key);
+    return Container(
+      key: const Key('breb-panel'),
+      padding: const EdgeInsets.all(OmniSpacing.base),
+      decoration: BoxDecoration(
+        color: c.bgRaised,
+        borderRadius: OmniRadius.lgAll,
+        border: Border.all(color: c.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'El cliente transfiere desde su banco a tu llave:',
+            style: context.text.bodySm,
+          ),
+          const SizedBox(height: OmniSpacing.md),
+          _CopyRow(
+            label: 'Llave${type == null ? '' : ' · ${type.label}'}',
+            value: key,
+            copyValue: key,
+          ),
+          const Divider(height: OmniSpacing.xl),
+          _CopyRow(
+            label: 'Monto exacto',
+            value: ref.formatMoney(total),
+            copyValue: _plainAmount(total),
+          ),
+          const SizedBox(height: OmniSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                LucideIcons.info,
+                size: OmniSizes.iconSm,
+                color: c.textMuted,
+              ),
+              const SizedBox(width: OmniSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Confirma la venta cuando veas el pago en tu cuenta.',
+                  style: context.text.caption,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CopyRow extends StatefulWidget {
+  const _CopyRow({
+    required this.label,
+    required this.value,
+    required this.copyValue,
+  });
+  final String label;
+  final String value;
+  final String copyValue;
+
+  @override
+  State<_CopyRow> createState() => _CopyRowState();
+}
+
+class _CopyRowState extends State<_CopyRow> {
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.copyValue));
+    HapticFeedback.selectionClick();
+    if (!mounted) return;
+    setState(() => _copied = true);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (mounted) setState(() => _copied = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.label, style: context.text.caption),
+              const SizedBox(height: OmniSpacing.xxs),
+              SelectableText(widget.value, style: context.text.moneyMd),
+            ],
+          ),
+        ),
+        OmniButton(
+          label: _copied ? 'Copiado' : 'Copiar',
+          icon: _copied ? LucideIcons.check : LucideIcons.copy,
+          variant: OmniButtonVariant.secondary,
+          size: OmniButtonSize.sm,
+          onPressed: _copy,
+        ),
+      ],
     );
   }
 }

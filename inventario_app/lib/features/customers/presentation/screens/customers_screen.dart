@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/error/error_mapper.dart';
 import 'package:inventario_app/core/error/failures.dart';
 import 'package:inventario_app/core/utils/currency_formatter.dart';
 import 'package:inventario_app/core/utils/form_validators.dart';
 import 'package:inventario_app/core/utils/money.dart';
+import 'package:inventario_app/core/utils/whatsapp.dart';
+import 'package:inventario_app/features/stores/presentation/providers/stores_notifier.dart';
 import 'package:inventario_app/features/customers/domain/entities/customer_entity.dart';
 import 'package:inventario_app/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventario_app/features/customers/presentation/providers/customers_notifier.dart';
@@ -315,6 +318,15 @@ class _CustomerMenu extends ConsumerWidget {
               color: c.success,
             ),
           ),
+        if (customer.hasDebt)
+          PopupMenuItem(
+            value: 'whatsapp',
+            child: _MenuRow(
+              icon: LucideIcons.messageCircle,
+              label: 'Recordar por WhatsApp',
+              color: c.primaryText,
+            ),
+          ),
         PopupMenuItem(
           value: 'delete',
           child: _MenuRow(
@@ -334,6 +346,10 @@ class _CustomerMenu extends ConsumerWidget {
   ) async {
     if (value == 'pay') {
       await _openPay(context, ref, customer);
+      return;
+    }
+    if (value == 'whatsapp') {
+      await _remindByWhatsApp(context, ref);
       return;
     }
     if (customer.totalDebt > 0) {
@@ -362,6 +378,47 @@ class _CustomerMenu extends ConsumerWidget {
         '${customer.name} debe ${ref.formatMoney(e.debt)}. '
         'Registra el abono antes de eliminarlo.',
         tone: OmniTone.warning,
+      );
+    }
+  }
+}
+
+/// Abre WhatsApp con el recordatorio del saldo ya escrito (enlace wa.me,
+/// gratis, sin API). El tendero lo revisa y decide si lo envía.
+extension on _CustomerMenu {
+  Future<void> _remindByWhatsApp(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final phone = WhatsApp.normalizePhone(customer.phone);
+    if (phone == null) {
+      messenger.showOmni(
+        '${customer.name} no tiene un celular válido registrado.',
+        tone: OmniTone.warning,
+      );
+      return;
+    }
+    final storeId = ref.read(currentStoreProvider);
+    final storeName = ref
+        .read(storesProvider)
+        .valueOrNull
+        ?.where((s) => s.id == storeId)
+        .firstOrNull
+        ?.name;
+    final message = WhatsApp.debtReminder(
+      customerName: customer.name,
+      debt: CurrencyFormatter.format(
+        customer.totalDebt,
+        ref.read(currencyProvider),
+      ),
+      storeName: storeName,
+    );
+    final opened = await launchUrl(
+      WhatsApp.chatUri(phone, message),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened) {
+      messenger.showOmni(
+        'No se pudo abrir WhatsApp en este dispositivo.',
+        tone: OmniTone.danger,
       );
     }
   }

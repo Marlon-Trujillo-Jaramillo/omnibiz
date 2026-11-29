@@ -9,6 +9,7 @@ import 'package:inventario_app/core/utils/app_currency.dart';
 import 'package:inventario_app/core/utils/currency_formatter.dart';
 import 'package:inventario_app/features/settings/presentation/widgets/backup_section.dart';
 import 'package:inventario_app/features/stores/presentation/providers/stores_notifier.dart';
+import 'package:inventario_app/shared/providers/breb_key_provider.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
 import 'package:inventario_app/shared/providers/current_store_provider.dart';
 import 'package:inventario_app/shared/providers/theme_mode_provider.dart';
@@ -97,6 +98,8 @@ class SettingsScreen extends ConsumerWidget {
               const _SectionHeader('Respaldo de datos'),
               const BackupSection(),
             ],
+            const _SectionHeader('Cobros con Bre-B'),
+            const _BrebKeyTile(),
             const _SectionHeader('Moneda del sistema'),
             OmniCard(
               padding: EdgeInsets.zero,
@@ -307,6 +310,142 @@ class _PreviewRow extends StatelessWidget {
           Text(label, style: context.text.bodySm),
           Text(value, style: context.text.moneySm),
         ],
+      ),
+    );
+  }
+}
+
+// ── Bre-B ─────────────────────────────────────────────────────────────────────
+
+/// Llave Bre-B del negocio: con ella el POS muestra a dónde transferir.
+class _BrebKeyTile extends ConsumerWidget {
+  const _BrebKeyTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final key = ref.watch(brebKeyProvider);
+    final type = key == null ? null : BrebKey.typeOf(key);
+    return OmniCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (_) => _BrebKeyDialog(initial: key),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(OmniSpacing.base),
+          child: Row(
+            children: [
+              OmniIconAvatar(
+                icon: LucideIcons.qrCode,
+                color: c.primaryText,
+                background: c.primaryBg,
+              ),
+              const SizedBox(width: OmniSpacing.base),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      key ?? 'Sin configurar',
+                      style: context.text.bodyMd,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: OmniSpacing.xxs),
+                    Text(
+                      key == null
+                          ? 'Agrega tu llave para cobrar por transferencia inmediata'
+                          : 'Llave ${type?.label.toLowerCase() ?? ''} · se muestra al cobrar',
+                      style: context.text.caption,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                LucideIcons.chevronRight,
+                size: OmniSizes.iconSm,
+                color: c.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrebKeyDialog extends ConsumerStatefulWidget {
+  const _BrebKeyDialog({required this.initial});
+  final String? initial;
+
+  @override
+  ConsumerState<_BrebKeyDialog> createState() => _BrebKeyDialogState();
+}
+
+class _BrebKeyDialogState extends ConsumerState<_BrebKeyDialog> {
+  late final _ctrl = TextEditingController(text: widget.initial ?? '');
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    await ref.read(brebKeyProvider.notifier).set(_ctrl.text);
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _remove() async {
+    await ref.read(brebKeyProvider.notifier).set(null);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: _formKey,
+      child: OmniDialog(
+        title: 'Llave Bre-B',
+        icon: LucideIcons.qrCode,
+        actions: OmniDialogActions(
+          onCancel: () => Navigator.pop(context),
+          onConfirm: _save,
+          confirmLabel: 'Guardar',
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Es la llave con la que recibes transferencias en tu banco: '
+              'celular, correo, número de documento o una alfanumérica (@…).',
+              style: context.text.bodySm,
+            ),
+            const SizedBox(height: OmniSpacing.md),
+            OmniTextField(
+              controller: _ctrl,
+              label: 'Tu llave',
+              prefixIcon: LucideIcons.keyRound,
+              autofocus: true,
+              validator: BrebKey.validate,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+            ),
+            if (widget.initial != null) ...[
+              const SizedBox(height: OmniSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _remove,
+                  child: const Text('Quitar llave'),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
