@@ -38,6 +38,19 @@ abstract final class ReceiptService {
     }
   }
 
+  /// Guarda el recibo en el dispositivo sin abrir nada (en web no hay
+  /// archivos: no hace nada). Para imprimirlo o compartirlo después se usa
+  /// [shareReceipt] desde el historial.
+  static Future<void> saveReceipt(SaleEntity sale) async {
+    if (kIsWeb) return;
+    try {
+      final file = await _saveToFile(sale.id, await _buildPdfBytes(sale));
+      debugPrint('[ReceiptService] PDF guardado: ${file.path}');
+    } catch (e) {
+      debugPrint('[ReceiptService] Error al guardar recibo: $e');
+    }
+  }
+
   /// Re-opens the print/share sheet for an already completed sale
   /// (e.g. from Historial de ventas), without duplicating the saved file.
   static Future<void> shareReceipt(SaleEntity sale) async {

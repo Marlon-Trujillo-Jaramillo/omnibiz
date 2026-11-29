@@ -14,6 +14,7 @@ import 'package:inventario_app/shared/providers/breb_key_provider.dart';
 import 'package:inventario_app/shared/providers/breb_qr_provider.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
 import 'package:inventario_app/shared/providers/current_store_provider.dart';
+import 'package:inventario_app/shared/providers/receipt_after_sale_provider.dart';
 import 'package:inventario_app/shared/providers/theme_mode_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -100,6 +101,8 @@ class SettingsScreen extends ConsumerWidget {
               const _SectionHeader('Respaldo de datos'),
               const BackupSection(),
             ],
+            const _SectionHeader('Ventas'),
+            const _ReceiptAfterSaleTile(),
             const _SectionHeader('Cobros con Bre-B'),
             const OmniCard(
               padding: EdgeInsets.zero,
@@ -377,6 +380,39 @@ class _BrebKeyTile extends ConsumerWidget {
               color: c.textMuted,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptAfterSaleTile extends ConsumerWidget {
+  const _ReceiptAfterSaleTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final on = ref.watch(receiptAfterSaleProvider);
+    return OmniCard(
+      padding: EdgeInsets.zero,
+      child: SwitchListTile.adaptive(
+        value: on,
+        onChanged: (v) => ref.read(receiptAfterSaleProvider.notifier).set(v),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: OmniSpacing.base,
+          vertical: OmniSpacing.xs,
+        ),
+        secondary: OmniIconAvatar(
+          icon: LucideIcons.receipt,
+          color: c.primaryText,
+          background: c.primaryBg,
+        ),
+        title: Text('Abrir el recibo al vender', style: context.text.bodyMd),
+        subtitle: Text(
+          on
+              ? 'Después de cada venta se abre para imprimir o compartir'
+              : 'Se guarda solo; imprímelo o compártelo desde el historial',
+          style: context.text.caption,
         ),
       ),
     );
