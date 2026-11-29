@@ -1,8 +1,11 @@
 import 'package:sembast/sembast.dart';
 import 'package:inventario_app/core/utils/app_logger.dart';
 import 'package:inventario_app/features/customers/data/mappers/customer_mapper.dart';
+import 'package:inventario_app/features/customers/data/mappers/debt_payment_mapper.dart';
 import 'package:inventario_app/features/customers/data/models/customer_model.dart';
+import 'package:inventario_app/features/customers/data/models/debt_payment_model.dart';
 import 'package:inventario_app/features/customers/domain/entities/customer_entity.dart';
+import 'package:inventario_app/features/customers/domain/entities/debt_payment_entity.dart';
 import 'package:inventario_app/features/customers/domain/repositories/customer_repository.dart';
 
 const _tag = 'CustomerRepo';
@@ -12,6 +15,7 @@ class SembastCustomerRepository implements CustomerRepository {
 
   final Database _db;
   static final _customers = intMapStoreFactory.store('customers');
+  static final _payments = intMapStoreFactory.store('debt_payments');
 
   @override
   Future<List<CustomerEntity>> getAll({required int storeId}) async {
@@ -68,6 +72,10 @@ class SembastCustomerRepository implements CustomerRepository {
       final debt = value['totalDebt'] as int;
       if (debt > 0) throw CustomerHasDebtException(debt);
       await _customers.record(id).delete(txn);
+      await _payments.delete(
+        txn,
+        finder: Finder(filter: Filter.equals('customerId', id)),
+      );
     });
     AppLogger.i(_tag, 'delete($id) → ok');
   }
@@ -91,11 +99,40 @@ class SembastCustomerRepository implements CustomerRepository {
         );
       }
       final newDebt = debt - amount;
+      final now = DateTime.now();
       AppLogger.i(_tag, 'registerPayment($id): $debt - $amount = $newDebt');
       await _customers.record(id).update(txn, {
         'totalDebt': newDebt,
-        'lastTransaction': DateTime.now().toIso8601String(),
+        'lastTransaction': now.toIso8601String(),
       });
+      await _payments.add(
+        txn,
+        DebtPayment(
+          id: 0,
+          customerId: id,
+          storeId: value['storeId'] as int,
+          amount: amount,
+          createdAt: now,
+        ).toMap(),
+      );
     });
+  }
+
+  @override
+  Future<List<DebtPaymentEntity>> getPayments(
+    int customerId, {
+    int? limit,
+  }) async {
+    final snapshots = await _payments.find(
+      _db,
+      finder: Finder(
+        filter: Filter.equals('customerId', customerId),
+        sortOrders: [SortOrder('createdAt', false)],
+        limit: limit,
+      ),
+    );
+    return snapshots
+        .map((s) => DebtPayment.fromMap(s.key, s.value).toEntity())
+        .toList();
   }
 }

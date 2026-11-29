@@ -409,11 +409,14 @@ extension on _CustomerMenu {
     final storeId = ref.read(currentStoreProvider);
     if (storeId == null) return;
     try {
+      final payments = await ref
+          .read(customerRepositoryProvider)
+          .getPayments(customer.id, limit: DebtStatement.maxMovements + 1);
       final sales = await ref
           .read(saleRepositoryProvider)
           .getPage(
             storeId: storeId,
-            limit: DebtStatement.maxSales + 1,
+            limit: DebtStatement.maxMovements + 1,
             paymentMethod: PaymentMethods.credit,
             customerId: customer.id,
           );
@@ -421,6 +424,7 @@ extension on _CustomerMenu {
         DebtStatement(
           customer: customer,
           creditSales: sales,
+          payments: payments,
           currency: ref.read(currencyProvider),
           generatedAt: DateTime.now(),
           storeName: ref

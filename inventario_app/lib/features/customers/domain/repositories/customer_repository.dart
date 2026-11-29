@@ -1,18 +1,24 @@
 import '../entities/customer_entity.dart';
+import '../entities/debt_payment_entity.dart';
 
 abstract interface class CustomerRepository {
   Future<List<CustomerEntity>> getAll({required int storeId});
   Future<CustomerEntity?> getById(int id);
   Future<void> save(CustomerEntity customer);
 
-  /// Elimina el cliente. Lanza [CustomerHasDebtException] si aún debe dinero:
-  /// borrarlo haría desaparecer la cuenta por cobrar sin rastro.
+  /// Elimina el cliente y sus abonos. Lanza [CustomerHasDebtException] si aún
+  /// debe dinero: borrarlo haría desaparecer la cuenta por cobrar sin rastro.
   Future<void> delete(int id);
 
   /// Abono a la deuda ([amount] en centavos), validado dentro de la
   /// transacción contra la deuda actual. Lanza [InvalidPaymentException] si
-  /// es <= 0 o mayor que la deuda.
+  /// es <= 0 o mayor que la deuda. En la misma transacción guarda el abono
+  /// como movimiento (ver [getPayments]).
   Future<void> registerPayment(int id, int amount);
+
+  /// Abonos del cliente, del más reciente al más antiguo. Los abonos hechos
+  /// antes de que existiera este registro no aparecen (solo bajaron el saldo).
+  Future<List<DebtPaymentEntity>> getPayments(int customerId, {int? limit});
 }
 
 class InvalidPaymentException implements Exception {

@@ -7,17 +7,38 @@ import 'package:printing/printing.dart';
 import 'package:inventario_app/core/utils/app_currency.dart';
 import 'package:inventario_app/core/utils/currency_formatter.dart';
 import 'package:inventario_app/features/customers/domain/entities/customer_entity.dart';
+import 'package:inventario_app/features/customers/domain/entities/debt_payment_entity.dart';
 import 'package:inventario_app/features/sales/domain/entities/sale_entity.dart';
+
+/// Una fila del estado de cuenta: una compra a crédito (cargo) o un abono.
+class StatementMovement {
+  const StatementMovement({
+    required this.date,
+    required this.detail,
+    this.charge,
+    this.payment,
+  });
+
+  final DateTime date;
+  final String detail;
+
+  /// Centavos.
+  final int? charge;
+
+  /// Centavos.
+  final int? payment;
+}
 
 /// Datos del estado de cuenta de un cliente con fiado.
 ///
-/// Los abonos no se guardan uno por uno: el saldo ya los tiene descontados, y
-/// la lista muestra solo las compras a crédito. El PDF lo aclara para que el
-/// cliente no sume las compras esperando que den el saldo.
+/// Los abonos se guardan como movimientos desde que existe
+/// `CustomerRepository.getPayments`; los anteriores solo bajaron el saldo.
+/// Por eso el PDF aclara que el saldo es el dato que manda.
 class DebtStatement {
   const DebtStatement({
     required this.customer,
     required this.creditSales,
+    this.payments = const [],
     required this.currency,
     required this.generatedAt,
     this.storeName,
@@ -29,14 +50,36 @@ class DebtStatement {
 
   /// Compras con [PaymentMethods.credit], de la más reciente a la más antigua.
   final List<SaleEntity> creditSales;
+
+  /// Abonos, del más reciente al más antiguo.
+  final List<DebtPaymentEntity> payments;
   final AppCurrency currency;
   final DateTime generatedAt;
   final String? storeName;
   final String? brebKey;
   final Uint8List? brebQrPng;
 
-  /// Cuántas compras a crédito entran en el PDF.
-  static const maxSales = 40;
+  /// Cuántos movimientos entran en el PDF.
+  static const maxMovements = 40;
+
+  /// Compras y abonos juntos, del más reciente al más antiguo.
+  List<StatementMovement> get movements {
+    final all = [
+      for (final sale in creditSales)
+        StatementMovement(
+          date: sale.createdAt,
+          detail: 'Compra #${sale.id} · ${itemsSummary(sale)}',
+          charge: sale.totalAmount,
+        ),
+      for (final p in payments)
+        StatementMovement(
+          date: p.createdAt,
+          detail: 'Abono',
+          payment: p.amount,
+        ),
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    return all;
+  }
 
   String get fileName {
     final slug = customer.name
@@ -81,7 +124,8 @@ abstract final class DebtStatementService {
       theme: await _theme(),
     );
     final date = DateFormat('dd/MM/yyyy');
-    final sales = s.creditSales.take(DebtStatement.maxSales).toList();
+    final all = s.movements;
+    final rows = all.take(DebtStatement.maxMovements).toList();
     final muted = PdfColors.grey700;
 
     doc.addPage(
@@ -139,25 +183,25 @@ abstract final class DebtStatementService {
           ),
           pw.SizedBox(height: 20),
           pw.Text(
-            'Compras a crédito',
+            'Movimientos',
             style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 6),
-          if (sales.isEmpty)
+          if (rows.isEmpty)
             pw.Text(
-              'No hay compras a crédito registradas en esta app.',
+              'No hay compras a crédito ni abonos registrados en esta app.',
               style: pw.TextStyle(color: muted),
             )
           else
             pw.TableHelper.fromTextArray(
-              headers: ['Fecha', 'Ticket', 'Productos', 'Total'],
+              headers: ['Fecha', 'Detalle', 'Cargo', 'Abono'],
               data: [
-                for (final sale in sales)
+                for (final m in rows)
                   [
-                    date.format(sale.createdAt),
-                    '#${sale.id}',
-                    DebtStatement.itemsSummary(sale),
-                    s.money(sale.totalAmount),
+                    date.format(m.date),
+                    m.detail,
+                    m.charge == null ? '' : s.money(m.charge!),
+                    m.payment == null ? '' : s.money(m.payment!),
                   ],
               ],
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
@@ -167,28 +211,29 @@ abstract final class DebtStatementService {
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
                 1: pw.Alignment.centerLeft,
-                2: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerRight,
                 3: pw.Alignment.centerRight,
               },
               columnWidths: {
                 0: const pw.FixedColumnWidth(70),
-                1: const pw.FixedColumnWidth(50),
-                2: const pw.FlexColumnWidth(),
-                3: const pw.FixedColumnWidth(90),
+                1: const pw.FlexColumnWidth(),
+                2: const pw.FixedColumnWidth(85),
+                3: const pw.FixedColumnWidth(85),
               },
             ),
-          if (s.creditSales.length > DebtStatement.maxSales)
+          if (all.length > DebtStatement.maxMovements)
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 4),
               child: pw.Text(
-                'Se muestran las ${DebtStatement.maxSales} compras más recientes.',
+                'Se muestran los ${DebtStatement.maxMovements} movimientos '
+                'más recientes.',
                 style: pw.TextStyle(color: muted, fontSize: 9),
               ),
             ),
           pw.SizedBox(height: 8),
           pw.Text(
-            'Los abonos ya están descontados del saldo pendiente; la lista '
-            'muestra solo las compras, por eso su suma puede ser mayor.',
+            'El saldo pendiente es el que vale: ya descuenta todos los abonos, '
+            'incluidos los registrados antes de que la app guardara su detalle.',
             style: pw.TextStyle(color: muted, fontSize: 9),
           ),
           if (s.brebKey != null) ...[
