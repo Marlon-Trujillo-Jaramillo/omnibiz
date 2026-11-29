@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -242,7 +243,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      height: OmniSizes.controlSm,
+      height: OmniSizes.minTouch,
       decoration: BoxDecoration(
         color: c.bgRaised,
         borderRadius: OmniRadius.fullAll,
@@ -305,8 +306,8 @@ class _StepBtn extends StatelessWidget {
       tooltip: tooltip,
       visualDensity: VisualDensity.compact,
       constraints: const BoxConstraints.tightFor(
-        width: OmniSizes.controlSm,
-        height: OmniSizes.controlSm,
+        width: OmniSizes.minTouch,
+        height: OmniSizes.minTouch,
       ),
       padding: EdgeInsets.zero,
       onPressed: () {
@@ -389,38 +390,22 @@ class _CartSummary extends ConsumerWidget {
 }
 
 /// "Quitaste X · Deshacer", dentro del carrito (así también se ve en la hoja
-/// del carrito en móvil, que tapa los snackbars). Se oculta sola a los 6 s,
-/// salvo con lector de pantalla activo (WCAG 2.2.1): ahí espera al usuario.
-class _UndoBar extends ConsumerStatefulWidget {
+/// del carrito en móvil, que tapa los snackbars). No se oculta sola (WCAG
+/// 2.2.1, tiempo ajustable): queda hasta que el usuario la cierra, deshace o
+/// quita otro producto. Se anuncia al lector de pantalla (WCAG 4.1.3).
+class _UndoBar extends ConsumerWidget {
   const _UndoBar();
 
-  static const Duration visibleFor = Duration(seconds: 6);
-
   @override
-  ConsumerState<_UndoBar> createState() => _UndoBarState();
-}
-
-class _UndoBarState extends ConsumerState<_UndoBar> {
-  Timer? _timer;
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final removed = ref.watch(cartProvider.select((s) => s.lastRemoved));
     ref.listen(cartProvider.select((s) => s.lastRemoved), (_, next) {
-      _timer?.cancel();
-      final screenReader = MediaQuery.maybeAccessibleNavigationOf(context);
-      if (next != null && screenReader != true) {
-        _timer = Timer(
-          _UndoBar.visibleFor,
-          ref.read(cartProvider.notifier).dismissUndo,
-        );
-      }
+      if (next == null) return;
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        'Quitaste ${next.item.productName}. Puedes deshacerlo.',
+        Directionality.of(context),
+      ).ignore();
     });
     final c = context.colors;
 
@@ -467,6 +452,20 @@ class _UndoBarState extends ConsumerState<_UndoBar> {
                         ref.read(cartProvider.notifier).undoRemove();
                       },
                       child: const Text('Deshacer'),
+                    ),
+                    IconButton(
+                      tooltip: 'Cerrar aviso',
+                      constraints: const BoxConstraints.tightFor(
+                        width: OmniSizes.minTouch,
+                        height: OmniSizes.minTouch,
+                      ),
+                      padding: EdgeInsets.zero,
+                      onPressed: ref.read(cartProvider.notifier).dismissUndo,
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: OmniSizes.iconSm,
+                        color: c.textMuted,
+                      ),
                     ),
                   ],
                 ),

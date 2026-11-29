@@ -52,6 +52,16 @@ class CheckoutSheet extends ConsumerWidget {
 
     return OmniSheetBody(
       title: 'Cobrar',
+      // Fijo al pie: con el QR de Bre-B el contenido no cabe en un teléfono
+      // y el botón quedaba fuera de la pantalla.
+      footer: _ConfirmButton(
+        total: total,
+        // Defensa extra: nunca enviar Fiado si el cliente ya no está.
+        method: customer == null && method == PaymentMethods.credit
+            ? PaymentMethods.cash
+            : method,
+        businessContext: businessContext,
+      ),
       subtitle:
           '${session.itemCount} artículo${session.itemCount == 1 ? '' : 's'}',
       child: Column(
@@ -98,15 +108,6 @@ class CheckoutSheet extends ConsumerWidget {
                     child: _BrebPanel(total: total),
                   )
                 : const SizedBox(width: double.infinity),
-          ),
-          const SizedBox(height: OmniSpacing.xl),
-          _ConfirmButton(
-            total: total,
-            // Defensa extra: nunca enviar Fiado si el cliente ya no está.
-            method: customer == null && method == PaymentMethods.credit
-                ? PaymentMethods.cash
-                : method,
-            businessContext: businessContext,
           ),
         ],
       ),

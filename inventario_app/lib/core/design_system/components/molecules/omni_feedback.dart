@@ -173,12 +173,17 @@ class OmniSheetBody extends StatelessWidget {
     this.title,
     this.subtitle,
     this.trailing,
+    this.footer,
   });
 
   final Widget child;
   final String? title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// Acción principal fija al pie: siempre visible aunque el contenido haga
+  /// scroll (p. ej. "Confirmar venta" debajo del QR de Bre-B).
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -189,37 +194,49 @@ class OmniSheetBody extends StatelessWidget {
         top: OmniSpacing.md,
         bottom: OmniSpacing.xl + MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const OmniDragHandle(),
-            if (title != null) ...[
-              const SizedBox(height: OmniSpacing.lg),
-              Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const OmniDragHandle(),
+                  if (title != null) ...[
+                    const SizedBox(height: OmniSpacing.lg),
+                    Row(
                       children: [
-                        Text(title!, style: context.text.headingLg),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: OmniSpacing.xxs),
-                          Text(subtitle!, style: context.text.bodySm),
-                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title!, style: context.text.headingLg),
+                              if (subtitle != null) ...[
+                                const SizedBox(height: OmniSpacing.xxs),
+                                Text(subtitle!, style: context.text.bodySm),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (trailing != null) trailing!,
                       ],
                     ),
-                  ),
-                  if (trailing != null) trailing!,
+                    const SizedBox(height: OmniSpacing.xl),
+                  ] else
+                    const SizedBox(height: OmniSpacing.base),
+                  child,
                 ],
               ),
-              const SizedBox(height: OmniSpacing.xl),
-            ] else
-              const SizedBox(height: OmniSpacing.base),
-            child,
+            ),
+          ),
+          if (footer != null) ...[
+            const SizedBox(height: OmniSpacing.base),
+            footer!,
           ],
-        ),
+        ],
       ),
     );
   }

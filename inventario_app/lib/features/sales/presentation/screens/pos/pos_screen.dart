@@ -59,7 +59,7 @@ class POSScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Terminal POS'),
+        title: const Text('Caja'),
         actions: [
           if (!isWide)
             Padding(

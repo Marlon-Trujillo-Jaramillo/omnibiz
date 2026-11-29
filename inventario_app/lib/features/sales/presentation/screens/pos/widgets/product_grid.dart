@@ -76,7 +76,7 @@ class _ProductSearchAndGridState extends ConsumerState<ProductSearchAndGrid> {
           ),
           child: OmniSearchBar(
             controller: _searchCtrl,
-            hint: 'Buscar producto, SKU o código...',
+            hint: 'Buscar por nombre o código...',
             onChanged: (v) => ref.read(_posSearchProvider.notifier).state = v,
             trailing: BarcodeScannerButton(
               onResult: (code) => _onBarcodeResult(code, products),
@@ -253,70 +253,90 @@ class _ProductGridTile extends ConsumerWidget {
       _cartQtyProvider.select((m) => m[product.id] ?? 0),
     );
 
-    final (OmniTone tone, String stockLabel) = outOfStock
-        ? (OmniTone.danger, 'Agotado')
+    // El stock bajo lleva ícono y texto propio: no se distingue solo por color.
+    final (OmniTone tone, String stockLabel, IconData? stockIcon) = outOfStock
+        ? (OmniTone.danger, 'Agotado', null)
         : product.isLowStock
-        ? (OmniTone.warning, '${product.stock} uds')
-        : (OmniTone.neutral, '${product.stock} uds');
+        ? (
+            OmniTone.warning,
+            'Quedan ${product.stock}',
+            LucideIcons.alertTriangle,
+          )
+        : (OmniTone.neutral, '${product.stock} uds', null);
 
+    // Sin Opacity sobre toda la tarjeta: bajaba "Agotado" y el precio por
+    // debajo de 4.5:1. Solo se atenúa la inicial; el texto queda legible.
     return Semantics(
       button: true,
       enabled: !outOfStock,
       label: '${product.name}, ${ref.formatMoney(product.price)}, $stockLabel',
-      child: Opacity(
-        opacity: outOfStock ? 0.55 : 1,
-        child: OmniCard(
-          selected: inCart > 0,
-          padding: const EdgeInsets.all(OmniSpacing.md),
-          onTap: outOfStock
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  ref.read(cartProvider.notifier).addProduct(product);
-                },
-          onLongPress: outOfStock ? null : () => _addWithQuantity(context, ref),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Monogram(name: product.name),
-                  const Spacer(),
-                  AnimatedSwitcher(
-                    duration: OmniMotion.base,
-                    transitionBuilder: (child, a) =>
-                        ScaleTransition(scale: a, child: child),
-                    child: inCart > 0
-                        ? _InCartCounter(key: ValueKey(inCart), qty: inCart)
-                        : OmniTag(label: stockLabel, tone: tone, dense: true),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                product.name,
-                style: context.text.bodyMd.copyWith(
-                  fontWeight: FontWeight.w600,
-                  height: 1.25,
+      child: OmniCard(
+        selected: inCart > 0,
+        padding: const EdgeInsets.all(OmniSpacing.md),
+        onTap: outOfStock
+            ? () {
+                // Tocar un agotado responde en vez de no hacer nada.
+                HapticFeedback.lightImpact();
+                ScaffoldMessenger.of(context).showOmni(
+                  '${product.name} está agotado. Actualiza su stock en '
+                  'Inventario.',
+                  tone: OmniTone.warning,
+                );
+              }
+            : () {
+                HapticFeedback.selectionClick();
+                ref.read(cartProvider.notifier).addProduct(product);
+              },
+        onLongPress: outOfStock ? null : () => _addWithQuantity(context, ref),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Opacity(
+                  opacity: outOfStock ? 0.45 : 1,
+                  child: _Monogram(name: product.name),
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                const Spacer(),
+                AnimatedSwitcher(
+                  duration: OmniMotion.base,
+                  transitionBuilder: (child, a) =>
+                      ScaleTransition(scale: a, child: child),
+                  child: inCart > 0
+                      ? _InCartCounter(key: ValueKey(inCart), qty: inCart)
+                      : OmniTag(
+                          label: stockLabel,
+                          tone: tone,
+                          icon: stockIcon,
+                          dense: true,
+                        ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              product.name,
+              style: context.text.bodyMd.copyWith(
+                fontWeight: FontWeight.w600,
+                height: 1.25,
               ),
-              const SizedBox(height: OmniSpacing.xs),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  ref.formatMoney(product.price),
-                  style: context.text.moneyMd.copyWith(
-                    color: outOfStock ? c.textMuted : c.primaryText,
-                    fontSize: OmniTypography.headingMd.fontSize,
-                  ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: OmniSpacing.xs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                ref.formatMoney(product.price),
+                style: context.text.moneyMd.copyWith(
+                  color: outOfStock ? c.textMuted : c.primaryText,
+                  fontSize: OmniTypography.headingMd.fontSize,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

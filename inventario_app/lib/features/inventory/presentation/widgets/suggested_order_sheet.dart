@@ -117,45 +117,38 @@ class _LineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final p = line.product;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: OmniSpacing.base,
-        vertical: OmniSpacing.md,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  p.name,
-                  style: context.text.bodyMd,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: OmniSpacing.xxs),
-                Text(
-                  'Quedan ${p.stock < 0 ? 0 : p.stock} · vendiste '
-                  '${line.soldInWindow}',
-                  style: context.text.caption,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: OmniSpacing.md),
-          Semantics(
-            label: 'Pedir ${line.quantity}',
-            excludeSemantics: true,
-            child: Text(
-              '+${line.quantity}',
-              style: context.text.headingSm.tabular.copyWith(
-                color: c.primaryText,
+    // Una sola lectura por fila: "Leche, quedan 1, vendiste 2, pedir 4".
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: OmniSpacing.base,
+          vertical: OmniSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.name,
+                    style: context.text.bodyMd,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: OmniSpacing.xxs),
+                  Text(
+                    'Quedan ${p.stock < 0 ? 0 : p.stock} · vendiste '
+                    '${line.soldInWindow}',
+                    style: context.text.caption,
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: OmniSpacing.md),
+            OmniTag(label: 'Pedir ${line.quantity}', tone: OmniTone.info),
+          ],
+        ),
       ),
     );
   }
