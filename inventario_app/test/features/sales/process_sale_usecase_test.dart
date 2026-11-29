@@ -84,6 +84,7 @@ class _ThrowingSaleRepository implements SaleRepository {
     DateTime? before,
     DateTime? from,
     String? paymentMethod,
+    int? customerId,
   }) async => [];
 }
 

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/utils/date_formatter.dart';
 import 'package:inventario_app/features/inventory/domain/entities/product_entity.dart';
+import 'package:inventario_app/features/inventory/presentation/widgets/suggested_order_sheet.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
 import 'package:inventario_app/features/inventory/presentation/providers/products_notifier.dart';
 import 'package:inventario_app/features/sales/presentation/providers/sales_notifier.dart';
@@ -566,6 +567,8 @@ class _LowStockSection extends StatelessWidget {
               subtitle: outOfStock > 0
                   ? '${products.length} por agotarse · $outOfStock agotados'
                   : '${products.length} por agotarse',
+              actionLabel: 'Pedido sugerido',
+              onAction: () => SuggestedOrderSheet.show(context),
             ),
           ),
           for (final (i, p) in products.take(5).indexed) ...[

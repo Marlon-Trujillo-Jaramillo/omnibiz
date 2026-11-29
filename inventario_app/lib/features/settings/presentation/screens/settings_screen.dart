@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import 'package:inventario_app/core/utils/currency_formatter.dart';
 import 'package:inventario_app/features/settings/presentation/widgets/backup_section.dart';
 import 'package:inventario_app/features/stores/presentation/providers/stores_notifier.dart';
 import 'package:inventario_app/shared/providers/breb_key_provider.dart';
+import 'package:inventario_app/shared/providers/breb_qr_provider.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
 import 'package:inventario_app/shared/providers/current_store_provider.dart';
 import 'package:inventario_app/shared/providers/theme_mode_provider.dart';
@@ -99,7 +101,16 @@ class SettingsScreen extends ConsumerWidget {
               const BackupSection(),
             ],
             const _SectionHeader('Cobros con Bre-B'),
-            const _BrebKeyTile(),
+            const OmniCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _BrebKeyTile(),
+                  Divider(indent: OmniSpacing.base),
+                  _BrebQrTile(),
+                ],
+              ),
+            ),
             const _SectionHeader('Moneda del sistema'),
             OmniCard(
               padding: EdgeInsets.zero,
@@ -326,49 +337,167 @@ class _BrebKeyTile extends ConsumerWidget {
     final c = context.colors;
     final key = ref.watch(brebKeyProvider);
     final type = key == null ? null : BrebKey.typeOf(key);
-    return OmniCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => showDialog<void>(
-          context: context,
-          builder: (_) => _BrebKeyDialog(initial: key),
+    return InkWell(
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (_) => _BrebKeyDialog(initial: key),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(OmniSpacing.base),
+        child: Row(
+          children: [
+            OmniIconAvatar(
+              icon: LucideIcons.qrCode,
+              color: c.primaryText,
+              background: c.primaryBg,
+            ),
+            const SizedBox(width: OmniSpacing.base),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    key ?? 'Sin configurar',
+                    style: context.text.bodyMd,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: OmniSpacing.xxs),
+                  Text(
+                    key == null
+                        ? 'Agrega tu llave para cobrar por transferencia inmediata'
+                        : 'Llave ${type?.label.toLowerCase() ?? ''} · se muestra al cobrar',
+                    style: context.text.caption,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              LucideIcons.chevronRight,
+              size: OmniSizes.iconSm,
+              color: c.textMuted,
+            ),
+          ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(OmniSpacing.base),
-          child: Row(
-            children: [
+      ),
+    );
+  }
+}
+
+/// Imagen del QR de cobro que entrega el banco: se muestra al cobrar con
+/// Bre-B y en el estado de cuenta del fiado.
+class _BrebQrTile extends ConsumerStatefulWidget {
+  const _BrebQrTile();
+
+  @override
+  ConsumerState<_BrebQrTile> createState() => _BrebQrTileState();
+}
+
+class _BrebQrTileState extends ConsumerState<_BrebQrTile> {
+  bool _busy = false;
+
+  Future<void> _pick() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.image,
+        withData: true,
+      );
+      final bytes = picked?.files.single.bytes;
+      if (bytes == null) return;
+      final png = await BrebQrImage.normalize(bytes);
+      await ref.read(brebQrProvider.notifier).set(png);
+      messenger.showOmni('QR guardado', tone: OmniTone.success);
+    } on BrebQrImageException catch (e) {
+      messenger.showOmni(e.message, tone: OmniTone.danger);
+    } catch (_) {
+      messenger.showOmni('No se pudo guardar el QR', tone: OmniTone.danger);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _remove() async {
+    final ok = await OmniConfirmDialog.show(
+      context,
+      icon: LucideIcons.qrCode,
+      title: 'Quitar QR',
+      body: 'Al cobrar con Bre-B se mostrará solo la llave.',
+      confirmLabel: 'Quitar',
+      destructive: true,
+    );
+    if (ok) await ref.read(brebQrProvider.notifier).clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final qr = ref.watch(brebQrProvider);
+    return InkWell(
+      key: const Key('breb-qr-tile'),
+      onTap: _busy ? null : _pick,
+      child: Padding(
+        padding: const EdgeInsets.all(OmniSpacing.base),
+        child: Row(
+          children: [
+            if (qr == null)
               OmniIconAvatar(
-                icon: LucideIcons.qrCode,
+                icon: LucideIcons.imagePlus,
                 color: c.primaryText,
                 background: c.primaryBg,
-              ),
-              const SizedBox(width: OmniSpacing.base),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      key ?? 'Sin configurar',
-                      style: context.text.bodyMd,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: OmniSpacing.xxs),
-                    Text(
-                      key == null
-                          ? 'Agrega tu llave para cobrar por transferencia inmediata'
-                          : 'Llave ${type?.label.toLowerCase() ?? ''} · se muestra al cobrar',
-                      style: context.text.caption,
-                    ),
-                  ],
+              )
+            else
+              ClipRRect(
+                borderRadius: OmniRadius.smAll,
+                child: Image.memory(
+                  qr,
+                  width: OmniSizes.avatarMd,
+                  height: OmniSizes.avatarMd,
+                  fit: BoxFit.cover,
+                  semanticLabel: 'Código QR de cobro',
                 ),
               ),
+            const SizedBox(width: OmniSpacing.base),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    qr == null ? 'QR de tu banco' : 'QR de cobro guardado',
+                    style: context.text.bodyMd,
+                  ),
+                  const SizedBox(height: OmniSpacing.xxs),
+                  Text(
+                    qr == null
+                        ? 'Opcional: el cliente lo escanea en vez de escribir la llave'
+                        : 'Toca para cambiarlo',
+                    style: context.text.caption,
+                  ),
+                ],
+              ),
+            ),
+            if (_busy)
+              const SizedBox.square(
+                dimension: OmniSizes.iconSm,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else if (qr != null)
+              IconButton(
+                tooltip: 'Quitar QR',
+                onPressed: _remove,
+                icon: Icon(
+                  LucideIcons.trash2,
+                  size: OmniSizes.iconSm,
+                  color: c.danger,
+                ),
+              )
+            else
               Icon(
                 LucideIcons.chevronRight,
                 size: OmniSizes.iconSm,
                 color: c.textMuted,
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );

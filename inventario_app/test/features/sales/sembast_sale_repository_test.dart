@@ -13,6 +13,7 @@ SaleEntity _sale({
   int totalAmount = 10000,
   int storeId = 0,
   String currencyCode = 'COP',
+  int? customerId,
 }) => SaleEntity(
   id: 0,
   items: [
@@ -33,6 +34,7 @@ SaleEntity _sale({
   createdAt: createdAt ?? DateTime.now(),
   storeId: storeId,
   currencyCode: currencyCode,
+  customerId: customerId,
 );
 
 void main() {
@@ -171,5 +173,25 @@ void main() {
       );
       expect(page.map((s) => s.createdAt.day), [6, 4]);
     });
+  });
+
+  test('getPage filtra por cliente y método (estado de cuenta)', () async {
+    await seed(_sale(paymentMethod: PaymentMethods.credit, customerId: 1));
+    await seed(_sale(paymentMethod: PaymentMethods.credit, customerId: 2));
+    await seed(_sale(paymentMethod: PaymentMethods.cash, customerId: 1));
+    await seed(
+      _sale(paymentMethod: PaymentMethods.credit, customerId: 1, storeId: 9),
+    );
+
+    final page = await repo.getPage(
+      storeId: 0,
+      limit: 10,
+      paymentMethod: PaymentMethods.credit,
+      customerId: 1,
+    );
+
+    expect(page, hasLength(1));
+    expect(page.single.customerId, 1);
+    expect(page.single.paymentMethod, PaymentMethods.credit);
   });
 }
