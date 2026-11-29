@@ -1,11 +1,15 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/utils/date_formatter.dart';
 import 'package:inventario_app/core/utils/money.dart';
 import 'package:inventario_app/features/sales/presentation/providers/sales_notifier.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
+
+/// Días con ventas que necesita la semana para dibujar la curva.
+const minDaysForChart = 3;
 
 /// Ventas de los últimos 7 días (curva con área en degradado de marca).
 class SalesChart extends ConsumerWidget {
@@ -41,6 +45,15 @@ class SalesChart extends ConsumerWidget {
     ];
     final weekTotal = totals.fold(0, (a, b) => a + b);
     final maxY = spots.map((s) => s.y).fold(0.0, (a, b) => a > b ? a : b);
+    // Con menos de 3 días con ventas la curva es una línea plana con un pico:
+    // no cuenta nada, así que se muestra un estado ligero.
+    final daysWithSales = totals.where((t) => t > 0).length;
+    final tooFew = daysWithSales < minDaysForChart;
+    // Día más alto (el primero si empatan): lleva su valor rotulado.
+    var peak = 0;
+    for (var i = 1; i < totals.length; i++) {
+      if (totals[i] > totals[peak]) peak = i;
+    }
 
     return OmniCard(
       padding: const EdgeInsets.fromLTRB(
@@ -82,6 +95,47 @@ class SalesChart extends ConsumerWidget {
               if (salesAsync.isLoading && !salesAsync.hasValue) {
                 return OmniSkeleton(height: height, radius: OmniRadius.md);
               }
+              if (tooFew) {
+                return OmniEmptyState(
+                  key: const Key('sales-chart-empty'),
+                  compact: true,
+                  icon: LucideIcons.chartNoAxesColumn,
+                  title: 'Tu gráfico se llena con las ventas de la semana',
+                  subtitle:
+                      'Aparece cuando vendas en al menos '
+                      '$minDaysForChart días.',
+                );
+              }
+              final peakBar = LineChartBarData(
+                spots: spots,
+                isCurved: true,
+                curveSmoothness: 0.3,
+                preventCurveOverShooting: true,
+                color: c.primaryText,
+                barWidth: 3,
+                isStrokeCapRound: true,
+                dotData: FlDotData(
+                  checkToShowDot: (spot, _) =>
+                      spot.x == 6 || spot.x == peak.toDouble(),
+                  getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
+                    radius: 4.5,
+                    color: c.primaryText,
+                    strokeWidth: 2.5,
+                    strokeColor: c.bgSurface,
+                  ),
+                ),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    colors: [
+                      c.primary.withAlpha(c.isDark ? 70 : 120),
+                      c.primary.withAlpha(0),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              );
               return SizedBox(
                 height: height,
                 child: LineChart(
@@ -172,37 +226,12 @@ class SalesChart extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: spots,
-                        isCurved: true,
-                        curveSmoothness: 0.3,
-                        preventCurveOverShooting: true,
-                        color: c.primaryText,
-                        barWidth: 3,
-                        isStrokeCapRound: true,
-                        dotData: FlDotData(
-                          checkToShowDot: (spot, _) => spot.x == 6,
-                          getDotPainter: (_, __, ___, ____) =>
-                              FlDotCirclePainter(
-                                radius: 4.5,
-                                color: c.primaryText,
-                                strokeWidth: 2.5,
-                                strokeColor: c.bgSurface,
-                              ),
-                        ),
-                        belowBarData: BarAreaData(
-                          show: true,
-                          gradient: LinearGradient(
-                            colors: [
-                              c.primary.withAlpha(c.isDark ? 70 : 120),
-                              c.primary.withAlpha(0),
-                            ],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
-                        ),
-                      ),
+                    lineBarsData: [peakBar],
+                    // El valor del día más alto queda siempre a la vista.
+                    showingTooltipIndicators: [
+                      ShowingTooltipIndicators([
+                        LineBarSpot(peakBar, 0, spots[peak]),
+                      ]),
                     ],
                   ),
                 ),
