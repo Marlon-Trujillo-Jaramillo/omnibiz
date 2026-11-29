@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:inventario_app/core/demo/demo_banner.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/utils/date_formatter.dart';
 import 'package:inventario_app/features/inventory/domain/entities/product_entity.dart';
@@ -110,6 +111,10 @@ class DashboardScreen extends ConsumerWidget {
             return CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _Header(typeLabel: _typeLabel)),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: pad),
+                  sliver: const SliverToBoxAdapter(child: DemoBanner()),
+                ),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     pad,

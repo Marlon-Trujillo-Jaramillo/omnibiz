@@ -8,6 +8,7 @@ import 'core/database/app_database.dart';
 import 'core/database/platform/db_platform.dart';
 import 'core/database/database_error_app.dart';
 import 'core/database/store_migration.dart';
+import 'core/demo/demo_seed.dart';
 import 'core/utils/app_currency.dart';
 import 'core/utils/app_logger.dart';
 import 'shared/providers/currency_provider.dart';
@@ -70,6 +71,12 @@ Future<void> _startApp(Database db) async {
   AppLogger.i('main', 'BD abierta correctamente');
   await ensureStoresMigrated(db);
   AppLogger.i('main', 'Migración de sucursales verificada');
+
+  // Demo web: la primera vez (base vacía) carga datos de ejemplo. Sin el flag
+  // `DEMO_MODE` esto no hace nada.
+  if (await DemoSeed.seedIfEmpty(db)) {
+    await DemoSeed.seedSettings();
+  }
 
   final themeMode = await ThemeModeNotifier.readStored();
 

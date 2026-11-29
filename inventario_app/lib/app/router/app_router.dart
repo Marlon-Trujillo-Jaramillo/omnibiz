@@ -19,6 +19,7 @@ import 'package:inventario_app/features/sales/presentation/screens/history/sales
 import 'package:inventario_app/features/sales/presentation/screens/pos/pos_screen.dart';
 import 'package:inventario_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:inventario_app/features/stores/presentation/screens/stores_screen.dart';
+import 'package:inventario_app/core/utils/app_constants.dart';
 import 'app_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -49,6 +50,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             return type != null
                 ? AppRoutes.dashboardTyped(type)
                 : AppRoutes.onboarding;
+          }
+          // Demo: el tipo de negocio sembrado se lee de forma asíncrona y puede
+          // llegar cuando ya se mostró el onboarding; en cuanto llega, se omite.
+          if (AppConstants.demoMode && loc == AppRoutes.onboarding) {
+            final type = ref.read(businessTypeProvider);
+            if (type != null) return AppRoutes.dashboardTyped(type);
           }
           return null;
       }

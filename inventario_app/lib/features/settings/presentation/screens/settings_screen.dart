@@ -10,6 +10,7 @@ import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/utils/app_currency.dart';
 import 'package:inventario_app/core/utils/currency_formatter.dart';
 import 'package:inventario_app/features/settings/presentation/widgets/backup_section.dart';
+import 'package:inventario_app/features/settings/presentation/widgets/demo_section.dart';
 import 'package:inventario_app/features/stores/presentation/providers/stores_notifier.dart';
 import 'package:inventario_app/shared/providers/breb_key_provider.dart';
 import 'package:inventario_app/shared/providers/breb_qr_provider.dart';
@@ -133,6 +134,7 @@ class SettingsScreen extends ConsumerWidget {
             const OmniBanner(tone: OmniTone.warning, message: _currencyWarning),
             const _SectionHeader('Vista previa'),
             _PreviewCard(currency: currency),
+            const DemoSection(),
           ],
         ),
       ),
