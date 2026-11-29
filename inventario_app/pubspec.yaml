@@ -70,6 +70,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Giro 3D pregrabado del onboarding (Kenney, CC0). Ver assets/3d/README.md.
+  assets:
+    - assets/3d/cart/
+
   # Outfit (SIL OFL 1.1, ver assets/fonts/outfit/OFL.txt) empaquetada: la app
   # funciona offline, no se descarga nada en tiempo de ejecución.
   fonts:
