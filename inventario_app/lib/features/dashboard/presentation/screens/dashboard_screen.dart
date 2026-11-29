@@ -66,9 +66,9 @@ class DashboardScreen extends ConsumerWidget {
   final String businessType;
 
   String get _typeLabel => switch (businessType) {
-    'retail' => 'Comercio / Retail',
+    'retail' => 'Tienda de ropa',
     'fnb' => 'Restaurante / Bar',
-    _ => 'Local Comercial',
+    _ => 'Tienda de barrio',
   };
 
   @override
@@ -454,7 +454,7 @@ class _QuickActionsGrid extends StatelessWidget {
         path: '/dashboard/sales/history',
       ),
       (
-        label: 'Analytics',
+        label: 'Análisis',
         icon: LucideIcons.barChart3,
         color: c.info,
         path: '/dashboard/analytics',
@@ -725,7 +725,12 @@ class _ProductTile extends ConsumerWidget {
                 ),
                 const SizedBox(height: OmniSpacing.xxs),
                 Text(
-                  '${product.category} · ${product.stock} en stock',
+                  // Texto además de color (WCAG 1.4.1).
+                  '${product.category} · ${product.isOutOfStock
+                      ? 'Agotado'
+                      : product.isLowStock
+                      ? 'Stock bajo: ${product.stock}'
+                      : '${product.stock} en stock'}',
                   style: context.text.caption
                       .copyWith(
                         color: product.isOutOfStock
@@ -835,7 +840,7 @@ class _DashboardDrawer extends StatelessWidget {
       (icon: LucideIcons.layoutDashboard, label: 'Inicio', path: ''),
       (
         icon: LucideIcons.scanLine,
-        label: 'Terminal POS',
+        label: 'Caja',
         path: '/dashboard/pos?type=$businessType',
       ),
       (
@@ -860,7 +865,7 @@ class _DashboardDrawer extends StatelessWidget {
       ),
       (
         icon: LucideIcons.barChart3,
-        label: 'Analytics',
+        label: 'Análisis',
         path: '/dashboard/analytics',
       ),
       (icon: LucideIcons.store, label: 'Sucursales', path: '/dashboard/stores'),

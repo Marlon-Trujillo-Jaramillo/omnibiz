@@ -84,7 +84,7 @@ void main() {
 
     // Leche: 1/día → meta 14, hay 2 → pedir 12 a $20 = $240.
     expect(find.text('Leche'), findsOneWidget);
-    expect(find.text('+12'), findsOneWidget);
+    expect(find.text('Pedir 12'), findsOneWidget);
     expect(find.text('Arroz'), findsNothing);
     expect(find.textContaining('240'), findsOneWidget);
     expect(find.text('Enviar al proveedor'), findsOneWidget);

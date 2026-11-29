@@ -16,6 +16,10 @@ abstract final class OmniSizes {
   static const double controlLg = 56;
   static const double controlXl = 64;
 
+  /// Área táctil mínima (Apple HIG: 44 pt). Lo que se toca a menudo no baja
+  /// de aquí aunque se vea más pequeño.
+  static const double minTouch = 44;
+
   // ── Avatares / contenedores de ícono ───────────────────────────────────────
   static const double avatarSm = 36;
   static const double avatarMd = 44;

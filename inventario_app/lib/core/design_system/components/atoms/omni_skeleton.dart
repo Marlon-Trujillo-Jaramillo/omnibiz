@@ -60,7 +60,23 @@ class _OmniShimmerState extends State<OmniShimmer>
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: OmniMotion.shimmer,
-  )..repeat();
+    value: 0.5,
+  );
+
+  /// Con "reducir movimiento" el brillo no corre en bucle (WCAG 2.2.2): queda
+  /// un tono fijo a mitad de recorrido.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ctrl
+        ..stop()
+        ..value = 0.5;
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
+  }
+
   late final Animation<double> _anim = Tween<double>(
     begin: -2,
     end: 2,

@@ -201,7 +201,7 @@ class AnalyticsScreen extends ConsumerWidget {
       );
     }
 
-    return OmniLargeTitleScaffold(title: 'Analytics', body: body);
+    return OmniLargeTitleScaffold(title: 'Análisis', body: body);
   }
 }
 

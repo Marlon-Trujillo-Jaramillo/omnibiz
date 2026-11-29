@@ -43,12 +43,14 @@ class OnboardingScreen extends ConsumerWidget {
                 style: context.text.overline,
               ),
               const SizedBox(height: OmniSpacing.md),
+              // El público principal va primero (tipo `generic`).
               _BusinessCard(
-                title: 'Tienda de ropa / Retail',
-                subtitle: 'Gestión de tallas, colores y variantes de stock.',
-                icon: LucideIcons.shirt,
-                color: c.purple,
-                onTap: () => _selectType(context, ref, 'retail'),
+                title: 'Tienda de barrio o minimercado',
+                subtitle:
+                    'Abarrotes, miscelánea, droguería: ventas, inventario y fiado.',
+                icon: LucideIcons.store,
+                color: c.info,
+                onTap: () => _selectType(context, ref, 'generic'),
               ),
               const SizedBox(height: OmniSpacing.md),
               _BusinessCard(
@@ -60,11 +62,11 @@ class OnboardingScreen extends ConsumerWidget {
               ),
               const SizedBox(height: OmniSpacing.md),
               _BusinessCard(
-                title: 'Otro local comercial',
-                subtitle: 'Puntos de venta rápidos y servicios.',
-                icon: LucideIcons.store,
-                color: c.info,
-                onTap: () => _selectType(context, ref, 'generic'),
+                title: 'Tienda de ropa o calzado',
+                subtitle: 'Tallas, colores y variantes de cada producto.',
+                icon: LucideIcons.shirt,
+                color: c.purple,
+                onTap: () => _selectType(context, ref, 'retail'),
               ),
             ],
           ),

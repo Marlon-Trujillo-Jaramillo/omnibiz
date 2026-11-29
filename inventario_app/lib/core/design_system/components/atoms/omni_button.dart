@@ -127,7 +127,8 @@ class OmniButton extends StatelessWidget {
       ),
       elevation: const WidgetStatePropertyAll(0),
       shadowColor: const WidgetStatePropertyAll(OmniPalette.transparent),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      // `padded`: el tamaño sm (36) conserva su look pero se toca en 48.
+      tapTargetSize: MaterialTapTargetSize.padded,
       textStyle: WidgetStatePropertyAll(_textStyle),
     );
 

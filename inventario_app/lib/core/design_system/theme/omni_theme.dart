@@ -284,7 +284,7 @@ abstract final class OmniTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: p.textPrimary,
           disabledForegroundColor: p.textDisabled,
-          side: BorderSide(color: p.borderWeak),
+          side: BorderSide(color: p.borderControl),
           padding: buttonPadding,
           minimumSize: buttonMinSize,
           shape: controlShape,
@@ -328,7 +328,7 @@ abstract final class OmniTheme {
           ),
           textStyle: WidgetStatePropertyAll(text.labelLarge),
           shape: WidgetStatePropertyAll(controlShape),
-          side: WidgetStatePropertyAll(BorderSide(color: p.borderMuted)),
+          side: WidgetStatePropertyAll(BorderSide(color: p.borderControl)),
           backgroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected) ? p.primaryBg : p.bgSurface,
           ),
@@ -351,8 +351,9 @@ abstract final class OmniTheme {
           horizontal: OmniSpacing.base,
           vertical: OmniSpacing.md + OmniSpacing.xxs,
         ),
-        border: inputBorder(p.borderSubtle),
-        enabledBorder: inputBorder(p.borderSubtle),
+        // borderControl: el contorno identifica el campo (WCAG 1.4.11).
+        border: inputBorder(p.borderControl),
+        enabledBorder: inputBorder(p.borderControl),
         disabledBorder: inputBorder(p.borderSubtle),
         focusedBorder: inputBorder(p.primaryText, OmniSizes.focusRing),
         errorBorder: inputBorder(p.danger),
@@ -404,7 +405,7 @@ abstract final class OmniTheme {
         trackOutlineColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? OmniPalette.transparent
-              : p.borderWeak,
+              : p.borderControl,
         ),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -414,13 +415,14 @@ abstract final class OmniTheme {
               : OmniPalette.transparent,
         ),
         checkColor: WidgetStatePropertyAll(p.onPrimary),
-        side: BorderSide(color: p.borderWeak, width: OmniSizes.focusRing),
+        side: BorderSide(color: p.borderControl, width: OmniSizes.focusRing),
         shape: RoundedRectangleBorder(borderRadius: OmniRadius.xsAll),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (s) =>
-              s.contains(WidgetState.selected) ? p.primaryText : p.borderWeak,
+          (s) => s.contains(WidgetState.selected)
+              ? p.primaryText
+              : p.borderControl,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

@@ -509,7 +509,8 @@ class _PinDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final color = error ? c.danger : c.primary;
+    // primaryText y borderControl: el pastel sobre blanco no llega a 3:1.
+    final color = error ? c.danger : c.primaryText;
     final dot = AnimatedContainer(
       duration: OmniMotion.base,
       curve: OmniMotion.emphasized,
@@ -526,7 +527,7 @@ class _PinDot extends StatelessWidget {
         shape: BoxShape.circle,
         color: filled ? color : OmniPalette.transparent,
         border: Border.all(
-          color: filled ? color : (error ? c.danger : c.borderWeak),
+          color: filled ? color : (error ? c.danger : c.borderControl),
           width: OmniSizes.stroke,
         ),
         boxShadow: filled ? c.glow(color) : null,
@@ -557,7 +558,10 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     Future.delayed(Duration(milliseconds: widget.delay), () {
-      if (mounted) _ctrl.repeat(reverse: true);
+      // Con "reducir movimiento" no parpadea (WCAG 2.2.2).
+      if (mounted && !MediaQuery.disableAnimationsOf(context)) {
+        _ctrl.repeat(reverse: true);
+      }
     });
   }
 

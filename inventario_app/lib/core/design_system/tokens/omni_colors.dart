@@ -29,6 +29,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     required this.borderSubtle,
     required this.borderMuted,
     required this.borderWeak,
+    required this.borderControl,
     required this.textPrimary,
     required this.textSecondary,
     required this.textMuted,
@@ -87,8 +88,12 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
   final Color borderSubtle;
   final Color borderMuted;
 
-  /// Borde fuerte: controles, asas de arrastre.
+  /// Borde fuerte decorativo: asas de arrastre, divisores marcados.
   final Color borderWeak;
+
+  /// Contorno de lo que se toca o se llena (campos, botón outlined, puntos
+  /// del PIN vacíos): ≥ 3:1 contra bg, bgSurface y bgRaised (WCAG 1.4.11).
+  final Color borderControl;
 
   // ── Texto ──────────────────────────────────────────────────────────────────
   final Color textPrimary;
@@ -211,6 +216,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     borderSubtle: Color(0xFF24223A),
     borderMuted: Color(0xFF2A283F),
     borderWeak: Color(0xFF3B3854),
+    borderControl: Color(0xFF6E6A8C),
     textPrimary: Color(0xFFEFEEF6),
     textSecondary: Color(0xFFABA8C0),
     textMuted: Color(0xFF8A879F),
@@ -254,6 +260,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     borderSubtle: Color(0xFFE9E7F3),
     borderMuted: Color(0xFFDFDCEC),
     borderWeak: Color(0xFFC9C5DB),
+    borderControl: Color(0xFF86829F),
     textPrimary: Color(0xFF1D1B2E),
     textSecondary: Color(0xFF4A475E),
     textMuted: Color(0xFF5E5B73),
@@ -304,6 +311,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
       borderSubtle: l(borderSubtle, other.borderSubtle),
       borderMuted: l(borderMuted, other.borderMuted),
       borderWeak: l(borderWeak, other.borderWeak),
+      borderControl: l(borderControl, other.borderControl),
       textPrimary: l(textPrimary, other.textPrimary),
       textSecondary: l(textSecondary, other.textSecondary),
       textMuted: l(textMuted, other.textMuted),
