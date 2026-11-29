@@ -352,6 +352,7 @@ class _BrebKeyTile extends ConsumerWidget {
                         ? 'Agrega tu llave para cobrar por transferencia inmediata'
                         : '$key · ${type?.label.toLowerCase() ?? 'llave'}',
                     style: context.text.caption,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
