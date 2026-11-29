@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_app/app/router/app_routes.dart';
 import 'package:inventario_app/shared/providers/breb_key_provider.dart';
+import 'package:inventario_app/shared/providers/receipt_after_sale_provider.dart';
 import 'package:inventario_app/shared/providers/breb_qr_provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
@@ -307,8 +308,17 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
       Navigator.of(context).popUntil((r) => r is! PopupRoute);
     }
 
-    // Fire-and-forget: saves PDF in the background; any failure is silenced.
-    ReceiptService.generateAndSaveReceipt(sale).ignore();
+    // El recibo siempre se guarda. Abrir la hoja de imprimir/compartir es
+    // opcional (Ajustes): en cada venta interrumpe al cajero, y se espera a
+    // que termine la celebración para no taparla.
+    if (ref.read(receiptAfterSaleProvider)) {
+      Future<void>.delayed(
+        SaleCelebration.duration,
+        () => ReceiptService.generateAndSaveReceipt(sale),
+      ).ignore();
+    } else {
+      ReceiptService.saveReceipt(sale).ignore();
+    }
   }
 
   @override
