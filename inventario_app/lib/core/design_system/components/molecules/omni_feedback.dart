@@ -31,6 +31,15 @@ extension OmniSnackBar on ScaffoldMessengerState {
       ..showSnackBar(
         SnackBar(
           duration: duration,
+          // Flotante y separado del borde: no tapa el botón principal ni la
+          // barra de navegación del sistema.
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(
+            OmniSpacing.base,
+            0,
+            OmniSpacing.base,
+            OmniSpacing.xxl,
+          ),
           content: _SnackContent(message: message, tone: tone, icon: icon),
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -47,12 +48,7 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Tema',
-                    style: context.text.bodyMd.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  Text('Tema', style: context.text.rowTitle),
                   const SizedBox(height: OmniSpacing.xxs),
                   Text(
                     '"Sistema" sigue el modo claro/oscuro del dispositivo.',
@@ -82,8 +78,10 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ],
                     selected: {themeMode},
-                    onSelectionChanged: (s) =>
-                        ref.read(themeModeProvider.notifier).setMode(s.first),
+                    onSelectionChanged: (s) {
+                      HapticFeedback.selectionClick();
+                      ref.read(themeModeProvider.notifier).setMode(s.first);
+                    },
                   ),
                 ],
               ),
@@ -162,7 +160,9 @@ Future<void> _changeCurrency(
     body: _currencyWarning,
     confirmLabel: 'Cambiar',
   );
-  if (ok) await ref.read(currencyProvider.notifier).setCurrency(to);
+  if (!ok) return;
+  HapticFeedback.selectionClick();
+  await ref.read(currencyProvider.notifier).setCurrency(to);
 }
 
 // ── Stores tile ────────────────────────────────────────────────────────────────
@@ -185,12 +185,7 @@ class _StoresTile extends StatelessWidget {
               children: [
                 Text('Sucursal activa', style: context.text.caption),
                 const SizedBox(height: OmniSpacing.xxs),
-                Text(
-                  storeName,
-                  style: context.text.bodyMd.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text(storeName, style: context.text.rowTitle),
               ],
             ),
           ),
@@ -244,16 +239,7 @@ class _CurrencyTile extends StatelessWidget {
           children: [
             Text(currency.flag, style: context.text.headingLg),
             const SizedBox(width: OmniSpacing.base),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(currency.label, style: context.text.bodyMd),
-                  const SizedBox(height: OmniSpacing.xxs),
-                  Text(currency.code, style: context.text.caption),
-                ],
-              ),
-            ),
+            Expanded(child: Text(currency.label, style: context.text.rowTitle)),
             AnimatedSwitcher(
               duration: OmniMotion.base,
               child: selected
@@ -359,21 +345,23 @@ class _BrebKeyTile extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    key ?? 'Sin configurar',
-                    style: context.text.bodyMd,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  Text('Llave Bre-B', style: context.text.rowTitle),
                   const SizedBox(height: OmniSpacing.xxs),
                   Text(
                     key == null
                         ? 'Agrega tu llave para cobrar por transferencia inmediata'
-                        : 'Llave ${type?.label.toLowerCase() ?? ''} · se muestra al cobrar',
+                        : '$key · ${type?.label.toLowerCase() ?? 'llave'}',
                     style: context.text.caption,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
+            if (key == null) ...[
+              const SizedBox(width: OmniSpacing.sm),
+              const OmniTag(label: 'Sin configurar', dense: true),
+            ],
+            const SizedBox(width: OmniSpacing.sm),
             Icon(
               LucideIcons.chevronRight,
               size: OmniSizes.iconSm,
@@ -407,7 +395,7 @@ class _ReceiptAfterSaleTile extends ConsumerWidget {
           color: c.primaryText,
           background: c.primaryBg,
         ),
-        title: Text('Abrir el recibo al vender', style: context.text.bodyMd),
+        title: Text('Abrir el recibo al vender', style: context.text.rowTitle),
         subtitle: Text(
           on
               ? 'Después de cada venta se abre para imprimir o compartir'
@@ -500,7 +488,7 @@ class _BrebQrTileState extends ConsumerState<_BrebQrTile> {
                 children: [
                   Text(
                     qr == null ? 'QR de tu banco' : 'QR de cobro guardado',
-                    style: context.text.bodyMd,
+                    style: context.text.rowTitle,
                   ),
                   const SizedBox(height: OmniSpacing.xxs),
                   Text(
