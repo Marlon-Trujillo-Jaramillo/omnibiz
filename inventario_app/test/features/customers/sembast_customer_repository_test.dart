@@ -163,4 +163,60 @@ void main() {
       expect(await repo.getById(id), isNull);
     });
   });
+
+  group('abonos como movimientos', () {
+    Future<int> withDebt(int debt) async {
+      await repo.save(_entity(totalDebt: debt));
+      return (await repo.getAll(storeId: 0)).single.id;
+    }
+
+    test(
+      'cada abono queda registrado, del más reciente al más antiguo',
+      () async {
+        final id = await withDebt(10000);
+        await repo.registerPayment(id, 3000);
+        await repo.registerPayment(id, 2000);
+
+        final payments = await repo.getPayments(id);
+        expect(payments.map((p) => p.amount), [2000, 3000]);
+        expect(
+          payments.every((p) => p.customerId == id && p.storeId == 0),
+          isTrue,
+        );
+        expect((await repo.getById(id))!.totalDebt, 5000);
+      },
+    );
+
+    test('un abono rechazado no deja movimiento', () async {
+      final id = await withDebt(1000);
+      await expectLater(
+        repo.registerPayment(id, 1001),
+        throwsA(isA<InvalidPaymentException>()),
+      );
+      expect(await repo.getPayments(id), isEmpty);
+    });
+
+    test('limit corta la lista', () async {
+      final id = await withDebt(10000);
+      for (var i = 0; i < 3; i++) {
+        await repo.registerPayment(id, 100);
+      }
+      expect(await repo.getPayments(id, limit: 2), hasLength(2));
+    });
+
+    test('eliminar el cliente borra sus abonos', () async {
+      final id = await withDebt(1000);
+      await repo.save(_entity(name: 'Beto', totalDebt: 500));
+      final beto = (await repo.getAll(
+        storeId: 0,
+      )).firstWhere((c) => c.name == 'Beto').id;
+      await repo.registerPayment(id, 1000);
+      await repo.registerPayment(beto, 100);
+
+      await repo.delete(id);
+
+      expect(await repo.getPayments(id), isEmpty);
+      expect(await repo.getPayments(beto), hasLength(1));
+    });
+  });
 }
