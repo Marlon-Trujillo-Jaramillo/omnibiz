@@ -41,6 +41,9 @@ abstract final class OmniMotion {
   static const Duration slow = Duration(milliseconds: 320);
   static const Duration shimmer = Duration(milliseconds: 1400);
 
+  /// Entrada escalonada de un estado vacío (ilustración, textos y acción).
+  static const Duration entrance = Duration(milliseconds: 720);
+
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Curves.easeOutBack;
 }
