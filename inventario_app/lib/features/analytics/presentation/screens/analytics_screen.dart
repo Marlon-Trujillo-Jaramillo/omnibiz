@@ -201,10 +201,7 @@ class AnalyticsScreen extends ConsumerWidget {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Analytics')),
-      body: body,
-    );
+    return OmniLargeTitleScaffold(title: 'Analytics', body: body);
   }
 }
 

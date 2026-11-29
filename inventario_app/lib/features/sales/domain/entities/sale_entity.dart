@@ -3,10 +3,14 @@ abstract final class PaymentMethods {
   static const cash = 'Efectivo';
   static const card = 'Tarjeta';
 
+  /// Transferencia inmediata Bre-B (Banco de la República): el cliente paga a
+  /// la llave del negocio desde su banco y el cajero confirma al verla.
+  static const breb = 'Bre-B';
+
   /// Venta a crédito: exige cliente y suma el total a su deuda.
   static const credit = 'Fiado';
 
-  static const all = [cash, card, credit];
+  static const all = [cash, card, breb, credit];
 }
 
 class CartItemEntity {

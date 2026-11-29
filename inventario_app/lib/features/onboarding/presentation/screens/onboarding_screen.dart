@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/shared/providers/business_type_provider.dart';
+import '../widgets/cart_turntable.dart';
 
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
@@ -23,22 +24,8 @@ class OnboardingScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(OmniSpacing.xl),
             children: [
-              const SizedBox(height: OmniSpacing.xxl),
-              Container(
-                width: OmniSizes.avatarLg,
-                height: OmniSizes.avatarLg,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: c.brandGradient,
-                  borderRadius: OmniRadius.lgAll,
-                  boxShadow: c.glow(c.primary),
-                ),
-                child: Icon(
-                  LucideIcons.zap,
-                  color: c.onPrimary,
-                  size: OmniSizes.iconLg + 4,
-                ),
-              ),
+              const SizedBox(height: OmniSpacing.md),
+              const OnboardingHero(),
               const SizedBox(height: OmniSpacing.xl),
               Text(
                 'Bienvenido a',

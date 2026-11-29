@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Paleta de OmniBiz, única fuente de colores de la app.
 ///
 /// Es un [ThemeExtension] con una instancia clara y otra oscura con la misma
-/// identidad (violeta-índigo sobre grafito azulado / blanco frío). Se lee con
+/// identidad (lavanda pastel con acento menta sobre grafito lavanda / blanco lavanda). Se lee con
 /// `context.colors` (ver `omni_theme_extensions.dart`), así cada pantalla
 /// sigue al tema activo sin referenciar colores estáticos.
 ///
@@ -11,7 +11,10 @@ import 'package:flutter/material.dart';
 /// - texto primario/secundario ≥ 7:1 sobre superficies, `textMuted` ≥ 4.5:1;
 /// - semánticos (`success`, `warning`, `danger`, `info`, `primaryText`) ≥ 4.5:1
 ///   sobre su tinte `*Bg` y sobre `bgSurface`;
-/// - blanco sobre `primary` 4.9:1 y sobre `dangerFill` 4.8:1.
+/// - `onPrimary` (tinta lavanda) sobre `primary` ≥ 7.8:1 y sobre `brandEnd` ≥ 8.8:1;
+/// - `onBrandAccent` sobre `brandAccent` (menta) 7.7:1; `onDanger` sobre `dangerFill` 4.8:1;
+/// - `primary` es un pastel de relleno: los trazos finos (foco, cursor,
+///   progreso, líneas) usan `primaryText`, que cumple 3:1 como componente.
 @immutable
 class OmniPalette extends ThemeExtension<OmniPalette> {
   const OmniPalette({
@@ -35,6 +38,8 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     required this.primaryBg,
     required this.onPrimary,
     required this.brandEnd,
+    required this.brandAccent,
+    required this.onBrandAccent,
     required this.success,
     required this.successBg,
     required this.warning,
@@ -42,6 +47,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     required this.danger,
     required this.dangerBg,
     required this.dangerFill,
+    required this.onDanger,
     required this.info,
     required this.infoBg,
     required this.purple,
@@ -91,7 +97,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
   final Color textDisabled;
 
   // ── Marca ──────────────────────────────────────────────────────────────────
-  /// Relleno de marca (botones, selección, íconos).
+  /// Relleno de marca pastel (botones, selección). Texto encima: [onPrimary].
   final Color primary;
 
   /// Marca como texto sobre superficies (AA en ambos temas).
@@ -101,8 +107,15 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
   final Color primaryBg;
   final Color onPrimary;
 
-  /// Pareja del degradado de marca (violeta). Usar con moderación.
+  /// Pareja del degradado de marca (lila). Usar con moderación.
   final Color brandEnd;
+
+  /// Acento menta: sólo para el CTA de cobro y la celebración de venta.
+  /// Es el único elemento menta de la pantalla, para que "Cobrar" salte a la vista.
+  final Color brandAccent;
+
+  /// Texto/ícono sobre [brandAccent].
+  final Color onBrandAccent;
 
   // ── Semánticos ─────────────────────────────────────────────────────────────
   final Color success;
@@ -112,8 +125,11 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
   final Color danger;
   final Color dangerBg;
 
-  /// Relleno de botones destructivos (texto [onPrimary] encima).
+  /// Relleno de botones destructivos (texto [onDanger] encima).
   final Color dangerFill;
+
+  /// Texto/ícono sobre [dangerFill].
+  final Color onDanger;
   final Color info;
   final Color infoBg;
 
@@ -135,7 +151,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
 
   bool get isDark => brightness == Brightness.dark;
 
-  /// Degradado de marca: CTA principal ("Cobrar") y KPI héroe.
+  /// Degradado de marca: KPI héroe, splash y CTAs de marca.
   LinearGradient get brandGradient => LinearGradient(
     colors: [primary, brandEnd],
     begin: Alignment.topLeft,
@@ -166,34 +182,46 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     ),
   ];
 
+  /// Confeti de la celebración de venta: pastel de la marca + cielo y
+  /// mantequilla. Decorativo (no transmite información), igual en ambos temas.
+  List<Color> get confetti => const [
+    Color(0xFFC9C2F7), // lavanda
+    Color(0xFFE3CCF5), // lila
+    Color(0xFFB4EBD3), // menta
+    Color(0xFFBFE0F7), // cielo
+    Color(0xFFFBE7A1), // mantequilla
+  ];
+
   static const Color transparent = Color(0x00000000);
   static const Color _black = Color(0xFF000000);
   static const Color _white = Color(0xFFFFFFFF);
 
   // ── Instancias ─────────────────────────────────────────────────────────────
 
-  /// Grafito azulado en capas (no negro puro).
+  /// Grafito con matiz lavanda, en capas (no negro puro).
   static const OmniPalette dark = OmniPalette(
     brightness: Brightness.dark,
-    bg: Color(0xFF0B0E14),
-    bgSurface: Color(0xFF121621),
-    bgRaised: Color(0xFF191E2B),
-    bgPanel: Color(0xFF0F121A),
-    bgModal: Color(0xFF141824),
-    bgPopup: Color(0xFF1E2433),
-    bgSunken: Color(0xFF0E1119),
-    borderSubtle: Color(0xFF1E2433),
-    borderMuted: Color(0xFF232A3A),
-    borderWeak: Color(0xFF343D52),
-    textPrimary: Color(0xFFEEF1F7),
-    textSecondary: Color(0xFFA3ACBF),
-    textMuted: Color(0xFF7C879C),
-    textDisabled: Color(0xFF4F5A6E),
-    primary: Color(0xFF5B5BF7),
-    primaryText: Color(0xFF8B8CFF),
-    primaryBg: Color(0x295B5BF7), // 16 %
-    onPrimary: _white,
-    brandEnd: Color(0xFF8B5CF6),
+    bg: Color(0xFF0F0E17),
+    bgSurface: Color(0xFF171622),
+    bgRaised: Color(0xFF1F1D2D),
+    bgPanel: Color(0xFF13121C),
+    bgModal: Color(0xFF1A1927),
+    bgPopup: Color(0xFF24223A),
+    bgSunken: Color(0xFF13121C),
+    borderSubtle: Color(0xFF24223A),
+    borderMuted: Color(0xFF2A283F),
+    borderWeak: Color(0xFF3B3854),
+    textPrimary: Color(0xFFEFEEF6),
+    textSecondary: Color(0xFFABA8C0),
+    textMuted: Color(0xFF8A879F),
+    textDisabled: Color(0xFF575470),
+    primary: Color(0xFFC9C2F7),
+    primaryText: Color(0xFFC9C2F7),
+    primaryBg: Color(0x29C9C2F7), // 16 %
+    onPrimary: Color(0xFF241C5E),
+    brandEnd: Color(0xFFE3CCF5),
+    brandAccent: Color(0xFFB4EBD3),
+    onBrandAccent: Color(0xFF0D4A35),
     success: Color(0xFF34D399),
     successBg: Color(0x2434D399), // 14 %
     warning: Color(0xFFFBBF24),
@@ -201,39 +229,42 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     danger: Color(0xFFF87171),
     dangerBg: Color(0x24F87171),
     dangerFill: Color(0xFFDC2626),
+    onDanger: _white,
     info: Color(0xFF60A5FA),
     infoBg: Color(0x2460A5FA),
     purple: Color(0xFFA78BFA),
-    orange: Color(0xFFFB923C),
+    orange: Color(0xFFFBC77A), // ámbar suave (no rojizo)
     teal: Color(0xFF2DD4BF),
-    snackBg: Color(0xFF1E2433),
-    onSnack: Color(0xFFEEF1F7),
+    snackBg: Color(0xFF24223A),
+    onSnack: Color(0xFFEFEEF6),
     scrim: Color(0x99000000),
     shadow: Color(0x66000000),
   );
 
-  /// Blanco frío con tarjetas blancas y bordes suaves.
+  /// Blanco con matiz lavanda, tarjetas blancas y bordes suaves.
   static const OmniPalette light = OmniPalette(
     brightness: Brightness.light,
-    bg: Color(0xFFF5F6FA),
+    bg: Color(0xFFF6F5FC),
     bgSurface: Color(0xFFFFFFFF),
-    bgRaised: Color(0xFFF1F3F8),
+    bgRaised: Color(0xFFF0EEF8),
     bgPanel: Color(0xFFFFFFFF),
     bgModal: Color(0xFFFFFFFF),
     bgPopup: Color(0xFFFFFFFF),
-    bgSunken: Color(0xFFF1F3F8),
-    borderSubtle: Color(0xFFE4E7EF),
-    borderMuted: Color(0xFFDADEE8),
-    borderWeak: Color(0xFFC7CDD9),
-    textPrimary: Color(0xFF111827),
-    textSecondary: Color(0xFF4B5563),
-    textMuted: Color(0xFF5F6675),
-    textDisabled: Color(0xFF9CA3AF),
-    primary: Color(0xFF5B5BF7),
-    primaryText: Color(0xFF4F4FE6),
-    primaryBg: Color(0x1A5B5BF7), // 10 %
-    onPrimary: _white,
-    brandEnd: Color(0xFF8B5CF6),
+    bgSunken: Color(0xFFF0EEF8),
+    borderSubtle: Color(0xFFE9E7F3),
+    borderMuted: Color(0xFFDFDCEC),
+    borderWeak: Color(0xFFC9C5DB),
+    textPrimary: Color(0xFF1D1B2E),
+    textSecondary: Color(0xFF4A475E),
+    textMuted: Color(0xFF5E5B73),
+    textDisabled: Color(0xFFA3A0B5),
+    primary: Color(0xFFC9C2F7),
+    primaryText: Color(0xFF5246C2),
+    primaryBg: Color(0x40C9C2F7), // 25 %
+    onPrimary: Color(0xFF2E2470),
+    brandEnd: Color(0xFFE3CCF5),
+    brandAccent: Color(0xFFB4EBD3),
+    onBrandAccent: Color(0xFF0D4A35),
     success: Color(0xFF047857),
     successBg: Color(0x1F10B981), // 12 %
     warning: Color(0xFFA14A06),
@@ -241,15 +272,16 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     danger: Color(0xFFB91C1C),
     dangerBg: Color(0x1AEF4444), // 10 %
     dangerFill: Color(0xFFDC2626),
+    onDanger: _white,
     info: Color(0xFF1D4ED8),
     infoBg: Color(0x1A3B82F6),
     purple: Color(0xFF7C3AED),
-    orange: Color(0xFFC2410C),
+    orange: Color(0xFF8F5A00), // ámbar profundo, AA sobre su tinte
     teal: Color(0xFF0F766E),
-    snackBg: Color(0xFF111827),
-    onSnack: Color(0xFFF9FAFB),
-    scrim: Color(0x66111827),
-    shadow: Color(0x14111827),
+    snackBg: Color(0xFF1D1B2E),
+    onSnack: Color(0xFFF6F5FC),
+    scrim: Color(0x661D1B2E),
+    shadow: Color(0x141D1B2E),
   );
 
   @override
@@ -281,6 +313,8 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
       primaryBg: l(primaryBg, other.primaryBg),
       onPrimary: l(onPrimary, other.onPrimary),
       brandEnd: l(brandEnd, other.brandEnd),
+      brandAccent: l(brandAccent, other.brandAccent),
+      onBrandAccent: l(onBrandAccent, other.onBrandAccent),
       success: l(success, other.success),
       successBg: l(successBg, other.successBg),
       warning: l(warning, other.warning),
@@ -288,6 +322,7 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
       danger: l(danger, other.danger),
       dangerBg: l(dangerBg, other.dangerBg),
       dangerFill: l(dangerFill, other.dangerFill),
+      onDanger: l(onDanger, other.onDanger),
       info: l(info, other.info),
       infoBg: l(infoBg, other.infoBg),
       purple: l(purple, other.purple),

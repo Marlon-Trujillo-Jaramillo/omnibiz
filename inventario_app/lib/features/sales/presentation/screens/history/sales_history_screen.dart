@@ -31,8 +31,8 @@ class SalesHistoryScreen extends ConsumerWidget {
     final provider = salesHistoryProvider(query);
     final salesAsync = ref.watch(provider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historial de ventas')),
+    return OmniLargeTitleScaffold(
+      title: 'Historial',
       body: Column(
         children: [
           _FilterBar(period: period, method: method),
@@ -151,12 +151,14 @@ class _FilterBar extends ConsumerWidget {
 
 IconData _methodIcon(String method) => switch (method) {
   PaymentMethods.card => LucideIcons.creditCard,
+  PaymentMethods.breb => LucideIcons.qrCode,
   PaymentMethods.credit => LucideIcons.notebookPen,
   _ => LucideIcons.banknote,
 };
 
 OmniTone _methodTone(String method) => switch (method) {
   PaymentMethods.card => OmniTone.info,
+  PaymentMethods.breb => OmniTone.brand,
   PaymentMethods.credit => OmniTone.warning,
   _ => OmniTone.success,
 };

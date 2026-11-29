@@ -72,7 +72,7 @@ class _OmniSearchBarState extends State<OmniSearchBar> {
         color: c.bgSurface,
         borderRadius: OmniRadius.lgAll,
         border: Border.all(
-          color: focused ? c.primary : c.borderSubtle,
+          color: focused ? c.primaryText : c.borderSubtle,
           width: focused ? OmniSizes.focusRing : OmniSizes.hairline,
         ),
         boxShadow: c.cardShadow,

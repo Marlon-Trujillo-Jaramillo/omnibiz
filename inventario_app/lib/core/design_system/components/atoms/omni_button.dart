@@ -11,9 +11,11 @@ import 'omni_pressable.dart';
 /// - [primary]: relleno de marca.
 /// - [brand]: degradado de marca con halo — sólo para el CTA principal de la
 ///   pantalla ("Cobrar", "Confirmar venta").
+/// - [accent]: relleno menta con halo — exclusivo del cobro ("Cobrar",
+///   "Confirmar venta"); debe ser el único elemento menta de la pantalla.
 /// - [secondary]: contorno neutro. - [ghost]: texto de marca.
 /// - [danger]: relleno destructivo.
-enum OmniButtonVariant { primary, brand, secondary, ghost, danger }
+enum OmniButtonVariant { primary, brand, accent, secondary, ghost, danger }
 
 enum OmniButtonSize { sm, md, lg, xl }
 
@@ -47,7 +49,8 @@ class OmniButton extends StatelessWidget {
     if (!_enabled) return null;
     return () {
       if (variant == OmniButtonVariant.danger ||
-          variant == OmniButtonVariant.brand) {
+          variant == OmniButtonVariant.brand ||
+          variant == OmniButtonVariant.accent) {
         HapticFeedback.mediumImpact();
       } else {
         HapticFeedback.lightImpact();
@@ -143,6 +146,14 @@ class OmniButton extends StatelessWidget {
         ),
         child: button,
       );
+    } else if (variant == OmniButtonVariant.accent && _enabled) {
+      button = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: c.glow(c.brandAccent),
+        ),
+        child: button,
+      );
     }
 
     button = OmniPressable(enabled: _enabled, child: button);
@@ -192,6 +203,12 @@ class OmniButton extends StatelessWidget {
         border: null,
         disabledBg: c.bgRaised,
       ),
+      OmniButtonVariant.accent => (
+        bg: c.brandAccent,
+        fg: c.onBrandAccent,
+        border: null,
+        disabledBg: c.bgRaised,
+      ),
       OmniButtonVariant.secondary => (
         bg: c.bgSurface,
         fg: c.textPrimary,
@@ -206,7 +223,7 @@ class OmniButton extends StatelessWidget {
       ),
       OmniButtonVariant.danger => (
         bg: c.dangerFill,
-        fg: c.onPrimary,
+        fg: c.onDanger,
         border: null,
         disabledBg: c.bgRaised,
       ),
