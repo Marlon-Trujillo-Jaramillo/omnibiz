@@ -4,25 +4,30 @@
 
 Everything runs on the device: no backend, no accounts, no internet required. The business data lives in a local database encrypted with AES-256-GCM, and access is protected with a PIN and biometrics.
 
-**Live demo (installable PWA):** https://marlon-trujillo-jaramillo.github.io/omnibiz-demo/ · **Landing:** https://marlon-trujillo-jaramillo.github.io/omnibiz-site/
+| | |
+|---|---|
+| **Landing** | https://marlon-trujillo-jaramillo.github.io/omnibiz-site/ |
+| **Live demo (installable PWA)** | https://marlon-trujillo-jaramillo.github.io/omnibiz-demo/ (comes with sample data from a neighborhood shop) |
 
 [![Flutter CI](https://github.com/Marlon-Trujillo-Jaramillo/omnibiz/actions/workflows/flutter-ci.yml/badge.svg)](https://github.com/Marlon-Trujillo-Jaramillo/omnibiz/actions/workflows/flutter-ci.yml)
 ![Flutter](https://img.shields.io/badge/Flutter-Riverpod-02569B)
-![Tests](https://img.shields.io/badge/tests-224%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-292%20passing-brightgreen)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web-lightgrey)
 
 ## Features
 
 - **Point of sale** with a cart, quantities, discounts and **atomic checkout**: stock, the sale and the customer's balance are written together or not at all.
 - **Inventory** with products, categories, stock alerts and a **QR / barcode scanner** using the camera.
-- **Customers and credit ("fiado")**: sell on credit, register payments, see each customer's balance and **send a debt reminder by WhatsApp** with the message already written (free `wa.me` link, no API).
-- **Bre-B payments** (Colombia's instant payments): the checkout shows the shop's Bre-B key and the exact amount, each with a copy button, so the customer pays from any bank app.
+- **Customers and credit ("fiado")**: sell on credit, register payments, see each customer's balance and **send a debt reminder by WhatsApp** with the message already written (free `wa.me` link, no API). Every payment ("abono") is saved as a movement and shows up in the customer's **account statement, exportable as a PDF**.
+- **Bre-B payments** (Colombia's instant payments): the checkout shows the shop's Bre-B key and the exact amount, each with a copy button, plus the **bank's QR**, so the customer pays from any bank app.
+- **Suggested supplier order**: from the low-stock card, a restock order sized from the last 4 weeks of sales (enough to cover 14 days), ready to send to the supplier.
 - **PDF receipts** ready to print or share.
 - **Sales history and analytics** with charts.
 - **Multiple stores (branches)** on the same device.
 - **Encrypted backup and restore**: export everything to a file protected with a backup password (PBKDF2 + AES-256-GCM), share it to Drive, mail or WhatsApp, and restore it on any phone.
-- **Onboarding by business type** with a 3D shopping cart you can spin (pre-rendered turntable, no WebView), and pastel light / dark themes.
+- **Onboarding by business type** with a 3D shopping cart you can spin (pre-rendered turntable, no WebView), a lavender and mint pastel palette in light / dark themes, and its own app icon on every platform.
 - **iOS-level details**: large titles that collapse on scroll, swipe-to-remove with undo in the cart, sheet detents, a non-blocking "¡Vendido!" celebration with confetti, and animated empty states. Every animation respects *Reduce Motion*.
+- **Accessibility (WCAG 2.2)**: checked contrast, screen reader labels, reduced motion, touch targets and large text support.
 
 ## Engineering highlights
 
@@ -34,8 +39,8 @@ Everything runs on the device: no backend, no accounts, no internet required. Th
 | Access security | PIN derived with **PBKDF2**, progressive lockout after failed attempts, biometric unlock |
 | Consistency | Checkout is a single transaction: no half-written sales if the app is killed mid-operation |
 | Backups | Portable `.omnibak` files: key derived from a backup password (PBKDF2-HMAC-SHA256, 210k iterations), AES-256-GCM with the header as AAD, KDF in an isolate. Restore migrates old schemas in an in-memory copy, then swaps all data in one transaction |
-| Fully offline | Fonts and assets are bundled; the app never calls the network |
-| Quality | **224 tests** and `flutter analyze` with no issues, enforced by GitHub Actions |
+| Fully offline | Fonts and assets are bundled; the app never calls the network, and the release APK is built **without the INTERNET permission** |
+| Quality | **292 tests** and `flutter analyze` with no issues, enforced by GitHub Actions |
 
 The full technical and functional analysis (architecture, data model, security flow, every feature, risks and recommendations) is in [`inventario_app/docs/ANALISIS_TECNICO.md`](inventario_app/docs/ANALISIS_TECNICO.md) (Spanish).
 
@@ -60,14 +65,14 @@ inventario_app/lib/
 cd inventario_app
 flutter pub get
 flutter run          # Android or iOS device / emulator
-flutter test         # 195 tests
+flutter test         # 292 tests
 flutter analyze
 ```
 
 ## Roadmap
 
 - Automatic backup reminders
-- Stock movements with a reason (purchase, adjustment, loss) and payment history for customers
+- Stock movements with a reason (purchase, adjustment, loss)
 - Optional cloud sync between devices
 
 ## Author
