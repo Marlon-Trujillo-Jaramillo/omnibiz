@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:inventario_app/core/debt_statement_service.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/error/error_mapper.dart';
 import 'package:inventario_app/core/error/failures.dart';
@@ -14,7 +15,11 @@ import 'package:inventario_app/features/stores/presentation/providers/stores_not
 import 'package:inventario_app/features/customers/domain/entities/customer_entity.dart';
 import 'package:inventario_app/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventario_app/features/customers/presentation/providers/customers_notifier.dart';
+import 'package:inventario_app/features/sales/domain/entities/sale_entity.dart';
+import 'package:inventario_app/shared/providers/breb_key_provider.dart';
+import 'package:inventario_app/shared/providers/breb_qr_provider.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
+import 'package:inventario_app/shared/providers/database_provider.dart';
 import 'package:inventario_app/shared/providers/current_store_provider.dart';
 
 final _searchProvider = StateProvider.autoDispose<String>((ref) => '');
@@ -327,6 +332,15 @@ class _CustomerMenu extends ConsumerWidget {
               color: c.primaryText,
             ),
           ),
+        if (customer.hasDebt)
+          PopupMenuItem(
+            value: 'statement',
+            child: _MenuRow(
+              icon: LucideIcons.fileText,
+              label: 'Estado de cuenta (PDF)',
+              color: c.primaryText,
+            ),
+          ),
         PopupMenuItem(
           value: 'delete',
           child: _MenuRow(
@@ -350,6 +364,10 @@ class _CustomerMenu extends ConsumerWidget {
     }
     if (value == 'whatsapp') {
       await _remindByWhatsApp(context, ref);
+      return;
+    }
+    if (value == 'statement') {
+      await _shareStatement(context, ref);
       return;
     }
     if (customer.totalDebt > 0) {
@@ -378,6 +396,47 @@ class _CustomerMenu extends ConsumerWidget {
         '${customer.name} debe ${ref.formatMoney(e.debt)}. '
         'Registra el abono antes de eliminarlo.',
         tone: OmniTone.warning,
+      );
+    }
+  }
+}
+
+/// Estado de cuenta en PDF (saldo, compras a crédito y cómo pagar por Bre-B)
+/// para compartirlo por WhatsApp, correo o imprimirlo.
+extension on _CustomerMenu {
+  Future<void> _shareStatement(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final storeId = ref.read(currentStoreProvider);
+    if (storeId == null) return;
+    try {
+      final sales = await ref
+          .read(saleRepositoryProvider)
+          .getPage(
+            storeId: storeId,
+            limit: DebtStatement.maxSales + 1,
+            paymentMethod: PaymentMethods.credit,
+            customerId: customer.id,
+          );
+      await DebtStatementService.share(
+        DebtStatement(
+          customer: customer,
+          creditSales: sales,
+          currency: ref.read(currencyProvider),
+          generatedAt: DateTime.now(),
+          storeName: ref
+              .read(storesProvider)
+              .valueOrNull
+              ?.where((s) => s.id == storeId)
+              .firstOrNull
+              ?.name,
+          brebKey: ref.read(brebKeyProvider),
+          brebQrPng: ref.read(brebQrProvider),
+        ),
+      );
+    } catch (_) {
+      messenger.showOmni(
+        'No se pudo generar el estado de cuenta',
+        tone: OmniTone.danger,
       );
     }
   }

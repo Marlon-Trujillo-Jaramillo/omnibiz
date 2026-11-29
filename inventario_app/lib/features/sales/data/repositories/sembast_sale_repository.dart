@@ -48,10 +48,12 @@ class SembastSaleRepository implements SaleRepository {
     DateTime? before,
     DateTime? from,
     String? paymentMethod,
+    int? customerId,
   }) async {
     AppLogger.d(
       _tag,
-      'getPage(storeId=$storeId, limit=$limit, before=$before, from=$from, method=$paymentMethod)',
+      'getPage(storeId=$storeId, limit=$limit, before=$before, from=$from, '
+      'method=$paymentMethod, customer=$customerId)',
     );
     final finder = Finder(
       filter: Filter.and([
@@ -62,6 +64,7 @@ class SembastSaleRepository implements SaleRepository {
           Filter.greaterThanOrEquals('createdAt', from.toIso8601String()),
         if (paymentMethod != null)
           Filter.equals('paymentMethod', paymentMethod),
+        if (customerId != null) Filter.equals('customerId', customerId),
       ]),
       sortOrders: [SortOrder('createdAt', false)],
       limit: limit,

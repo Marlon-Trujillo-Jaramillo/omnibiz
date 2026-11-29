@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventario_app/app/router/app_routes.dart';
 import 'package:inventario_app/shared/providers/breb_key_provider.dart';
+import 'package:inventario_app/shared/providers/breb_qr_provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/error/error_mapper.dart';
@@ -364,6 +365,7 @@ class _BrebPanel extends ConsumerWidget {
       );
     }
     final type = BrebKey.typeOf(key);
+    final qr = ref.watch(brebQrProvider);
     return Container(
       key: const Key('breb-panel'),
       padding: const EdgeInsets.all(OmniSpacing.base),
@@ -375,8 +377,27 @@ class _BrebPanel extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (qr != null) ...[
+            Center(
+              child: ClipRRect(
+                borderRadius: OmniRadius.mdAll,
+                child: Image.memory(
+                  qr,
+                  key: const Key('breb-qr'),
+                  width: OmniSizes.qrCode,
+                  height: OmniSizes.qrCode,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  semanticLabel: 'Código QR de cobro Bre-B',
+                ),
+              ),
+            ),
+            const SizedBox(height: OmniSpacing.md),
+          ],
           Text(
-            'El cliente transfiere desde su banco a tu llave:',
+            qr == null
+                ? 'El cliente transfiere desde su banco a tu llave:'
+                : 'El cliente escanea el QR o transfiere a tu llave:',
             style: context.text.bodySm,
           ),
           const SizedBox(height: OmniSpacing.md),

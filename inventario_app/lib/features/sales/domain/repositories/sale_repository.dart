@@ -12,14 +12,15 @@ abstract interface class SaleRepository {
   /// Página de ventas (más recientes primero) para listas largas.
   ///
   /// Paginación por cursor: [before] es el `createdAt` de la última venta de
-  /// la página anterior (exclusivo). [from] (inclusivo) y [paymentMethod]
-  /// filtran opcionalmente.
+  /// la página anterior (exclusivo). [from] (inclusivo), [paymentMethod] y
+  /// [customerId] filtran opcionalmente.
   Future<List<SaleEntity>> getPage({
     required int storeId,
     required int limit,
     DateTime? before,
     DateTime? from,
     String? paymentMethod,
+    int? customerId,
   });
 
   /// Confirma una venta de forma atómica: valida stock (agregando líneas del

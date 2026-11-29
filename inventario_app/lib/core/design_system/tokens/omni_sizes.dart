@@ -32,6 +32,9 @@ abstract final class OmniSizes {
 
   /// Ancho máximo de un panel lateral (carrito en tablet).
   static const double sidePanel = 400;
+
+  /// Código QR de cobro: escaneable con la cámara a un brazo de distancia.
+  static const double qrCode = 180;
 }
 
 /// Duraciones y curvas de las animaciones.
