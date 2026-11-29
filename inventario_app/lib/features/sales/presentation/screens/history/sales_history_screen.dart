@@ -31,8 +31,8 @@ class SalesHistoryScreen extends ConsumerWidget {
     final provider = salesHistoryProvider(query);
     final salesAsync = ref.watch(provider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historial de ventas')),
+    return OmniLargeTitleScaffold(
+      title: 'Historial',
       body: Column(
         children: [
           _FilterBar(period: period, method: method),

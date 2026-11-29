@@ -23,3 +23,4 @@ export 'components/molecules/omni_error_state.dart';
 export 'components/molecules/omni_confirm_dialog.dart';
 export 'components/molecules/omni_loading_overlay.dart';
 export 'components/molecules/omni_feedback.dart';
+export 'components/molecules/omni_large_title_scaffold.dart';

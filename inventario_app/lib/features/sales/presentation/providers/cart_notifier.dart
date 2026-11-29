@@ -5,22 +5,43 @@ import 'package:inventario_app/shared/providers/current_store_provider.dart';
 
 // ── Session state ──────────────────────────────────────────────────────────────
 
+/// Línea quitada del carrito que todavía se puede deshacer.
+class RemovedCartItem {
+  const RemovedCartItem(this.item, this.index);
+
+  final CartItemEntity item;
+
+  /// Posición que ocupaba, para devolverla al mismo lugar.
+  final int index;
+}
+
 class PosSessionState {
-  const PosSessionState({this.items = const [], this.selectedCustomerId});
+  const PosSessionState({
+    this.items = const [],
+    this.selectedCustomerId,
+    this.lastRemoved,
+  });
 
   final List<CartItemEntity> items;
   final int? selectedCustomerId;
+
+  /// Última línea quitada, mientras se ofrece "Deshacer". Se pierde al vaciar
+  /// el carrito (venta registrada, cambio de sucursal).
+  final RemovedCartItem? lastRemoved;
 
   PosSessionState copyWith({
     List<CartItemEntity>? items,
     int? selectedCustomerId,
     bool clearCustomer = false,
+    RemovedCartItem? lastRemoved,
+    bool clearLastRemoved = false,
   }) {
     return PosSessionState(
       items: items ?? this.items,
       selectedCustomerId: clearCustomer
           ? null
           : (selectedCustomerId ?? this.selectedCustomerId),
+      lastRemoved: clearLastRemoved ? null : (lastRemoved ?? this.lastRemoved),
     );
   }
 
@@ -110,6 +131,38 @@ class CartNotifier extends Notifier<PosSessionState> {
     state = state.copyWith(
       items: state.items.where((i) => i.productId != productId).toList(),
     );
+  }
+
+  /// Quita la línea y la guarda para poder deshacerlo ([undoRemove]).
+  void removeWithUndo(int productId) {
+    final idx = state.items.indexWhere((i) => i.productId == productId);
+    if (idx < 0) return;
+    final item = state.items[idx];
+    state = state.copyWith(
+      items: [...state.items]..removeAt(idx),
+      lastRemoved: RemovedCartItem(item, idx),
+    );
+  }
+
+  /// Devuelve la última línea quitada a su posición. Si mientras tanto el
+  /// producto se volvió a agregar, no la duplica.
+  void undoRemove() {
+    final removed = state.lastRemoved;
+    if (removed == null) return;
+    final alreadyBack = state.items.any(
+      (i) => i.productId == removed.item.productId,
+    );
+    final items = [...state.items];
+    if (!alreadyBack) {
+      items.insert(removed.index.clamp(0, items.length), removed.item);
+    }
+    state = state.copyWith(items: items, clearLastRemoved: true);
+  }
+
+  /// Deja de ofrecer "Deshacer".
+  void dismissUndo() {
+    if (state.lastRemoved == null) return;
+    state = state.copyWith(clearLastRemoved: true);
   }
 
   /// Sets the exact quantity for an item already in the cart.

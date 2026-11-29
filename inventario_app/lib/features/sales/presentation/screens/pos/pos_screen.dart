@@ -22,11 +22,15 @@ class POSScreen extends ConsumerWidget {
   void _showCartSheet(BuildContext context) {
     showOmniSheet(
       context,
+      // Alturas al estilo iOS: media (para ver el POS detrás) y completa;
+      // al soltar encaja en la más cercana, y por debajo de la mínima se cierra.
       builder: (sheetCtx) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.75,
-        minChildSize: 0.4,
+        initialChildSize: 0.6,
+        minChildSize: 0.35,
         maxChildSize: 0.95,
+        snap: true,
+        snapSizes: const [0.6],
         builder: (_, scroll) => Column(
           children: [
             const Padding(

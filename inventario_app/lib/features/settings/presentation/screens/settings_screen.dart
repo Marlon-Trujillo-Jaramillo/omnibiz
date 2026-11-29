@@ -26,8 +26,8 @@ class SettingsScreen extends ConsumerWidget {
         ?.where((s) => s.id == currentId)
         .firstOrNull;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Configuración')),
+    return OmniLargeTitleScaffold(
+      title: 'Configuración',
       body: OmniResponsiveCenter(
         maxWidth: OmniBreakpoints.tablet + OmniSpacing.xxxl * 2,
         child: ListView(

@@ -31,21 +31,19 @@ class CategoriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriesAsync = ref.watch(categoriesProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Categorías'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: OmniSpacing.base),
-            child: OmniButton(
-              label: 'Nueva',
-              icon: LucideIcons.plus,
-              size: OmniButtonSize.sm,
-              onPressed: () => _openSheet(context, ref, null),
-            ),
+    return OmniLargeTitleScaffold(
+      title: 'Categorías',
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: OmniSpacing.base),
+          child: OmniButton(
+            label: 'Nueva',
+            icon: LucideIcons.plus,
+            size: OmniButtonSize.sm,
+            onPressed: () => _openSheet(context, ref, null),
           ),
-        ],
-      ),
+        ),
+      ],
       body: categoriesAsync.when(
         loading: () => const OmniSkeletonList(count: 5),
         error: (_, __) => OmniErrorState(

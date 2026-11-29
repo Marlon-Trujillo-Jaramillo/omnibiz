@@ -27,21 +27,19 @@ class StoresScreen extends ConsumerWidget {
     final storesAsync = ref.watch(storesProvider);
     final currentId = ref.watch(currentStoreProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sucursales'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: OmniSpacing.base),
-            child: OmniButton(
-              label: 'Nueva',
-              icon: LucideIcons.plus,
-              size: OmniButtonSize.sm,
-              onPressed: () => _openSheet(context, ref, null),
-            ),
+    return OmniLargeTitleScaffold(
+      title: 'Sucursales',
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: OmniSpacing.base),
+          child: OmniButton(
+            label: 'Nueva',
+            icon: LucideIcons.plus,
+            size: OmniButtonSize.sm,
+            onPressed: () => _openSheet(context, ref, null),
           ),
-        ],
-      ),
+        ),
+      ],
       body: storesAsync.when(
         loading: () => const OmniSkeletonList(count: 5),
         error: (_, __) => OmniErrorState(

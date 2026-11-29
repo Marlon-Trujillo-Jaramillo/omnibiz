@@ -40,8 +40,8 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     final filtered = _filterCustomers(customers, search);
     final totalDebt = customers.fold(0, (s, c) => s + c.totalDebt);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Clientes')),
+    return OmniLargeTitleScaffold(
+      title: 'Clientes',
       floatingActionButton: _NewCustomerFab(onTap: _showAddDialog),
       body: OmniResponsiveCenter(
         child: Column(

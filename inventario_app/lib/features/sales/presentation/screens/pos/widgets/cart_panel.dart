@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +55,7 @@ class CartPanel extends ConsumerWidget {
                   )
                 : _ItemList(items: items, controller: scrollController),
           ),
+          const _UndoBar(),
           _CartSummary(onCheckout: onCheckout),
         ],
       ),
@@ -131,15 +134,34 @@ class _CartItemTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(cartProvider.notifier);
+    void removeWithUndo() {
+      HapticFeedback.mediumImpact();
+      notifier.removeWithUndo(item.productId);
+    }
+
+    final c = context.colors;
     return Dismissible(
       key: ValueKey(item.productId),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => notifier.remove(item.productId),
+      onDismissed: (_) => removeWithUndo(),
       background: Container(
-        color: context.colors.dangerBg,
+        color: c.dangerBg,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: OmniSpacing.xl),
-        child: Icon(LucideIcons.trash2, color: context.colors.danger),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Quitar',
+              style: context.text.label.copyWith(
+                color: c.danger,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: OmniSpacing.sm),
+            Icon(LucideIcons.trash2, color: c.danger, size: OmniSizes.iconMd),
+          ],
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -171,7 +193,9 @@ class _CartItemTile extends ConsumerWidget {
             const SizedBox(width: OmniSpacing.sm),
             _Stepper(
               quantity: item.quantity,
-              onDecrease: () => notifier.decrease(item.productId),
+              onDecrease: item.quantity <= 1
+                  ? removeWithUndo
+                  : () => notifier.decrease(item.productId),
               onIncrease: () => notifier.increase(item.productId),
               onEdit: () async {
                 final qty = await showQuantityDialog(
@@ -360,6 +384,94 @@ class _CartSummary extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Quitaste X · Deshacer", dentro del carrito (así también se ve en la hoja
+/// del carrito en móvil, que tapa los snackbars). Se oculta sola a los 6 s,
+/// salvo con lector de pantalla activo (WCAG 2.2.1): ahí espera al usuario.
+class _UndoBar extends ConsumerStatefulWidget {
+  const _UndoBar();
+
+  static const Duration visibleFor = Duration(seconds: 6);
+
+  @override
+  ConsumerState<_UndoBar> createState() => _UndoBarState();
+}
+
+class _UndoBarState extends ConsumerState<_UndoBar> {
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final removed = ref.watch(cartProvider.select((s) => s.lastRemoved));
+    ref.listen(cartProvider.select((s) => s.lastRemoved), (_, next) {
+      _timer?.cancel();
+      final screenReader = MediaQuery.maybeAccessibleNavigationOf(context);
+      if (next != null && screenReader != true) {
+        _timer = Timer(
+          _UndoBar.visibleFor,
+          ref.read(cartProvider.notifier).dismissUndo,
+        );
+      }
+    });
+    final c = context.colors;
+
+    return AnimatedSize(
+      duration: OmniMotion.base,
+      curve: OmniMotion.standard,
+      alignment: Alignment.bottomCenter,
+      child: removed == null
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              key: const Key('cart-undo-bar'),
+              padding: const EdgeInsets.fromLTRB(
+                OmniSpacing.base,
+                OmniSpacing.sm,
+                OmniSpacing.base,
+                0,
+              ),
+              child: Container(
+                padding: const EdgeInsets.only(left: OmniSpacing.md),
+                decoration: BoxDecoration(
+                  color: c.bgRaised,
+                  borderRadius: OmniRadius.mdAll,
+                  border: Border.all(color: c.borderSubtle),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.trash2,
+                      size: OmniSizes.iconSm,
+                      color: c.textMuted,
+                    ),
+                    const SizedBox(width: OmniSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Quitaste ${removed.item.productName}',
+                        style: context.text.bodySm,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        ref.read(cartProvider.notifier).undoRemove();
+                      },
+                      child: const Text('Deshacer'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }

@@ -13,14 +13,14 @@ class _FakeCurrentStore extends CurrentStoreNotifier {
   Future<void> set(int storeId) async => state = storeId;
 }
 
-ProductEntity _product() => ProductEntity(
-  id: 7,
-  name: 'Café',
+ProductEntity _product({int id = 7, String name = 'Café'}) => ProductEntity(
+  id: id,
+  name: name,
   category: 'General',
   price: 3000,
   costPrice: 1000,
   stock: 10,
-  sku: 'SKU-7',
+  sku: 'SKU-$id',
   variants: const [],
   createdAt: DateTime(2024),
   updatedAt: DateTime(2024),
@@ -58,5 +58,60 @@ void main() {
     await c.read(currentStoreProvider.notifier).set(1);
 
     expect(c.read(cartProvider).items, hasLength(1));
+  });
+
+  group('quitar con deshacer', () {
+    ProviderContainer container() {
+      final c = ProviderContainer(
+        overrides: [currentStoreProvider.overrideWith(_FakeCurrentStore.new)],
+      );
+      addTearDown(c.dispose);
+      c.read(cartProvider.notifier)
+        ..addProduct(_product(id: 1, name: 'Pan'))
+        ..addProduct(_product(id: 2, name: 'Leche'))
+        ..addProduct(_product(id: 3, name: 'Arroz'))
+        ..increase(2);
+      return c;
+    }
+
+    List<int> ids(ProviderContainer c) =>
+        c.read(cartProvider).items.map((i) => i.productId).toList();
+
+    test('deshacer devuelve la línea a su lugar con su cantidad', () {
+      final c = container();
+      c.read(cartProvider.notifier).removeWithUndo(2);
+      expect(ids(c), [1, 3]);
+      expect(c.read(cartProvider).lastRemoved?.item.productName, 'Leche');
+
+      c.read(cartProvider.notifier).undoRemove();
+      expect(ids(c), [1, 2, 3]);
+      expect(c.read(cartProvider).items[1].quantity, 2);
+      expect(c.read(cartProvider).lastRemoved, isNull);
+    });
+
+    test('si el producto se volvió a agregar, deshacer no lo duplica', () {
+      final c = container();
+      final cart = c.read(cartProvider.notifier)..removeWithUndo(2);
+      cart.addProduct(_product(id: 2, name: 'Leche'));
+      cart.undoRemove();
+      expect(ids(c).where((id) => id == 2), hasLength(1));
+    });
+
+    test('vaciar el carrito (venta) descarta el deshacer', () {
+      final c = container();
+      c.read(cartProvider.notifier)
+        ..removeWithUndo(1)
+        ..clear();
+      expect(c.read(cartProvider).lastRemoved, isNull);
+    });
+
+    test('descartar el aviso no toca las líneas', () {
+      final c = container();
+      c.read(cartProvider.notifier)
+        ..removeWithUndo(3)
+        ..dismissUndo();
+      expect(ids(c), [1, 2]);
+      expect(c.read(cartProvider).lastRemoved, isNull);
+    });
   });
 }
