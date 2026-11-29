@@ -52,7 +52,7 @@ class OmniStatCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: context.text.label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -69,7 +69,7 @@ class OmniStatCard extends StatelessWidget {
             Text(
               subtitle!,
               style: context.text.caption.tabular,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ],

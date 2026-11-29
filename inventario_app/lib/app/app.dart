@@ -66,6 +66,12 @@ class _OmniBizAppState extends ConsumerState<OmniBizApp>
       themeAnimationDuration: OmniMotion.slow,
       themeAnimationCurve: OmniMotion.standard,
       routerConfig: router,
+      // Respeta la fuente grande del sistema, pero con tope: más allá de 1.6x
+      // las pantallas densas (POS, cobro) dejan de caber.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: OmniTypography.maxTextScale,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

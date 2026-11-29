@@ -9,6 +9,13 @@ import 'omni_colors.dart';
 abstract final class OmniTypography {
   static const String fontFamily = 'Outfit';
 
+  /// Tope de la escala de texto del sistema (se aplica en `MaterialApp`).
+  static const double maxTextScale = 1.6;
+
+  /// Por encima de esta escala los controles de varias opciones pasan de una
+  /// fila a una cuadrícula para que las etiquetas no se corten.
+  static const double largeTextScale = 1.3;
+
   /// Cifras de ancho fijo: montos y cantidades no "bailan" al cambiar.
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
@@ -184,6 +191,12 @@ class OmniText {
       OmniTypography.headingSm.copyWith(color: _p.textPrimary);
   TextStyle get bodyLg => OmniTypography.bodyLg.copyWith(color: _p.textPrimary);
   TextStyle get bodyMd => OmniTypography.bodyMd.copyWith(color: _p.textPrimary);
+
+  /// Título de una fila de lista/ajustes (nombre de la opción).
+  TextStyle get rowTitle => OmniTypography.bodyMd.copyWith(
+    color: _p.textPrimary,
+    fontWeight: FontWeight.w600,
+  );
   TextStyle get bodySm =>
       OmniTypography.bodySm.copyWith(color: _p.textSecondary);
   TextStyle get label => OmniTypography.label.copyWith(color: _p.textSecondary);

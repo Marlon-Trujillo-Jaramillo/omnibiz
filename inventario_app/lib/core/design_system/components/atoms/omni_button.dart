@@ -121,7 +121,7 @@ class OmniButton extends StatelessWidget {
       ),
       padding: WidgetStatePropertyAll(_padding),
       minimumSize: WidgetStatePropertyAll(Size(_height, _height)),
-      maximumSize: WidgetStatePropertyAll(Size(double.infinity, _height)),
+      maximumSize: const WidgetStatePropertyAll(Size.infinite),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: radius),
       ),
@@ -182,7 +182,14 @@ class OmniButton extends StatelessWidget {
             const SizedBox(width: OmniSpacing.sm),
           ],
           Flexible(
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            // Con fuente grande la etiqueta baja a una segunda línea en vez
+            // de cortarse (el alto del botón es mínimo, no fijo).
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
           ),
           if (trailing != null) ...[
             const SizedBox(width: OmniSpacing.md),
