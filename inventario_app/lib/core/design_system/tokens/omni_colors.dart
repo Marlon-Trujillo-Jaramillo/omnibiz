@@ -182,6 +182,16 @@ class OmniPalette extends ThemeExtension<OmniPalette> {
     ),
   ];
 
+  /// Confeti de la celebración de venta: pastel de la marca + cielo y
+  /// mantequilla. Decorativo (no transmite información), igual en ambos temas.
+  List<Color> get confetti => const [
+    Color(0xFFC9C2F7), // lavanda
+    Color(0xFFE3CCF5), // lila
+    Color(0xFFB4EBD3), // menta
+    Color(0xFFBFE0F7), // cielo
+    Color(0xFFFBE7A1), // mantequilla
+  ];
+
   static const Color transparent = Color(0x00000000);
   static const Color _black = Color(0xFF000000);
   static const Color _white = Color(0xFFFFFFFF);

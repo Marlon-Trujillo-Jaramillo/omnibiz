@@ -9,25 +9,28 @@ void main() {
     bool reduceMotion = false,
     VoidCallback? onTapBehind,
   }) async {
+    // "Reducir movimiento" llega del sistema operativo a la raíz de la app
+    // (encima del Navigator y su overlay), así que se simula en la plataforma.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures(disableAnimations: reduceMotion);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
     late BuildContext ctx;
     await tester.pumpWidget(
       MaterialApp(
         theme: OmniTheme.light(),
-        home: MediaQuery(
-          data: MediaQueryData(disableAnimations: reduceMotion),
-          child: Builder(
-            builder: (context) {
-              ctx = context;
-              return Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: onTapBehind,
-                    child: const Text('Siguiente venta'),
-                  ),
+        home: Builder(
+          builder: (context) {
+            ctx = context;
+            return Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: onTapBehind,
+                  child: const Text('Siguiente venta'),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -86,6 +89,23 @@ void main() {
     );
     expect(scale.transform.getMaxScaleOnAxis(), 1.0);
 
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('con movimiento lanza confeti; con reducir movimiento no', (
+    tester,
+  ) async {
+    var ctx = await pumpHost(tester);
+    SaleCelebration.show(ctx, saleId: 3, amount: r'$ 3');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('sale-confetti')), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    ctx = await pumpHost(tester, reduceMotion: true);
+    SaleCelebration.show(ctx, saleId: 4, amount: r'$ 4');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('sale-celebration')), findsOneWidget);
+    expect(find.byKey(const Key('sale-confetti')), findsNothing);
     await tester.pumpAndSettle();
   });
 
