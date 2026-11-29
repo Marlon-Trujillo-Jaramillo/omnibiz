@@ -241,46 +241,74 @@ class _CustomerTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return OmniCard(
-      onTap: customer.hasDebt ? () => _openPay(context, ref, customer) : null,
+      onTap: customer.hasDebt
+          ? () => _openCollectSheet(context, ref, customer)
+          : null,
       padding: const EdgeInsets.fromLTRB(
         OmniSpacing.md,
         OmniSpacing.md,
         OmniSpacing.xs,
         OmniSpacing.md,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OmniAvatar(name: customer.name),
-          const SizedBox(width: OmniSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  customer.name,
-                  style: context.text.bodyMd.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              OmniAvatar(name: customer.name),
+              const SizedBox(width: OmniSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      customer.name,
+                      style: context.text.bodyMd.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (customer.phone != null) ...[
+                      const SizedBox(height: OmniSpacing.xxs),
+                      Text(
+                        customer.phone!,
+                        style: context.text.caption.tabular,
+                      ),
+                    ],
+                  ],
                 ),
-                if (customer.phone != null) ...[
-                  const SizedBox(height: OmniSpacing.xxs),
-                  Text(customer.phone!, style: context.text.caption.tabular),
-                ],
-              ],
-            ),
+              ),
+              customer.hasDebt
+                  ? OmniTag(
+                      label: 'Debe ${ref.formatMoney(customer.totalDebt)}',
+                      tone: OmniTone.danger,
+                    )
+                  : const OmniTag(
+                      label: 'Al día',
+                      tone: OmniTone.success,
+                      icon: LucideIcons.check,
+                    ),
+              _CustomerMenu(customer: customer),
+            ],
           ),
-          customer.hasDebt
-              ? OmniTag(
-                  label: 'Debe ${ref.formatMoney(customer.totalDebt)}',
-                  tone: OmniTone.danger,
-                )
-              : const OmniTag(
-                  label: 'Al día',
-                  tone: OmniTone.success,
-                  icon: LucideIcons.check,
+          if (customer.hasDebt)
+            Padding(
+              padding: const EdgeInsets.only(
+                top: OmniSpacing.xs,
+                right: OmniSpacing.sm,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                // El tamaño sm se ve de 36 pero se toca en 48 (tapTargetSize).
+                child: OmniButton(
+                  label: 'Cobrar',
+                  icon: LucideIcons.wallet,
+                  variant: OmniButtonVariant.secondary,
+                  size: OmniButtonSize.sm,
+                  onPressed: () => _openCollectSheet(context, ref, customer),
                 ),
-          _CustomerMenu(customer: customer),
+              ),
+            ),
         ],
       ),
     );
@@ -298,6 +326,87 @@ Future<void> _openPay(
   );
 }
 
+/// Acciones de cobro de un cliente con deuda: abono, recordatorio por
+/// WhatsApp y estado de cuenta. Cada una cierra la hoja y reutiliza la
+/// lógica de siempre.
+Future<void> _openCollectSheet(
+  BuildContext context,
+  WidgetRef ref,
+  CustomerEntity customer,
+) {
+  return showOmniSheet<void>(
+    context,
+    builder: (sheetContext) => OmniSheetBody(
+      title: 'Cobrar a ${customer.name}',
+      subtitle: 'Debe ${ref.formatMoney(customer.totalDebt)}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _CollectAction(
+            icon: LucideIcons.wallet,
+            label: 'Registrar abono',
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _openPay(context, ref, customer);
+            },
+          ),
+          _CollectAction(
+            icon: LucideIcons.messageCircle,
+            label: 'Recordar por WhatsApp',
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _remindByWhatsApp(context, ref, customer);
+            },
+          ),
+          _CollectAction(
+            icon: LucideIcons.fileText,
+            label: 'Enviar estado de cuenta (PDF)',
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _shareStatement(context, ref, customer);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _CollectAction extends StatelessWidget {
+  const _CollectAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListTile(
+      onTap: onTap,
+      minTileHeight: OmniSizes.controlLg,
+      contentPadding: EdgeInsets.zero,
+      leading: OmniIconAvatar(
+        icon: icon,
+        color: c.primaryText,
+        background: c.primaryBg,
+      ),
+      title: Text(
+        label,
+        style: context.text.bodyMd.copyWith(fontWeight: FontWeight.w600),
+      ),
+      trailing: Icon(
+        LucideIcons.chevronRight,
+        size: OmniSizes.iconSm,
+        color: c.textMuted,
+      ),
+    );
+  }
+}
+
 class _CustomerMenu extends ConsumerWidget {
   const _CustomerMenu({required this.customer});
   final CustomerEntity customer;
@@ -312,35 +421,8 @@ class _CustomerMenu extends ConsumerWidget {
         size: OmniSizes.iconSm,
         color: c.textMuted,
       ),
-      onSelected: (v) => _onSelected(context, ref, v),
+      onSelected: (_) => _delete(context, ref),
       itemBuilder: (_) => [
-        if (customer.hasDebt)
-          PopupMenuItem(
-            value: 'pay',
-            child: _MenuRow(
-              icon: LucideIcons.wallet,
-              label: 'Registrar pago',
-              color: c.success,
-            ),
-          ),
-        if (customer.hasDebt)
-          PopupMenuItem(
-            value: 'whatsapp',
-            child: _MenuRow(
-              icon: LucideIcons.messageCircle,
-              label: 'Recordar por WhatsApp',
-              color: c.primaryText,
-            ),
-          ),
-        if (customer.hasDebt)
-          PopupMenuItem(
-            value: 'statement',
-            child: _MenuRow(
-              icon: LucideIcons.fileText,
-              label: 'Estado de cuenta (PDF)',
-              color: c.primaryText,
-            ),
-          ),
         PopupMenuItem(
           value: 'delete',
           child: _MenuRow(
@@ -353,23 +435,7 @@ class _CustomerMenu extends ConsumerWidget {
     );
   }
 
-  Future<void> _onSelected(
-    BuildContext context,
-    WidgetRef ref,
-    String value,
-  ) async {
-    if (value == 'pay') {
-      await _openPay(context, ref, customer);
-      return;
-    }
-    if (value == 'whatsapp') {
-      await _remindByWhatsApp(context, ref);
-      return;
-    }
-    if (value == 'statement') {
-      await _shareStatement(context, ref);
-      return;
-    }
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
     if (customer.totalDebt > 0) {
       ScaffoldMessenger.of(context).showOmni(
         '${customer.name} debe ${ref.formatMoney(customer.totalDebt)}. '
@@ -403,87 +469,91 @@ class _CustomerMenu extends ConsumerWidget {
 
 /// Estado de cuenta en PDF (saldo, compras a crédito y cómo pagar por Bre-B)
 /// para compartirlo por WhatsApp, correo o imprimirlo.
-extension on _CustomerMenu {
-  Future<void> _shareStatement(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final storeId = ref.read(currentStoreProvider);
-    if (storeId == null) return;
-    try {
-      final payments = await ref
-          .read(customerRepositoryProvider)
-          .getPayments(customer.id, limit: DebtStatement.maxMovements + 1);
-      final sales = await ref
-          .read(saleRepositoryProvider)
-          .getPage(
-            storeId: storeId,
-            limit: DebtStatement.maxMovements + 1,
-            paymentMethod: PaymentMethods.credit,
-            customerId: customer.id,
-          );
-      await DebtStatementService.share(
-        DebtStatement(
-          customer: customer,
-          creditSales: sales,
-          payments: payments,
-          currency: ref.read(currencyProvider),
-          generatedAt: DateTime.now(),
-          storeName: ref
-              .read(storesProvider)
-              .valueOrNull
-              ?.where((s) => s.id == storeId)
-              .firstOrNull
-              ?.name,
-          brebKey: ref.read(brebKeyProvider),
-          brebQrPng: ref.read(brebQrProvider),
-        ),
-      );
-    } catch (_) {
-      messenger.showOmni(
-        'No se pudo generar el estado de cuenta',
-        tone: OmniTone.danger,
-      );
-    }
+Future<void> _shareStatement(
+  BuildContext context,
+  WidgetRef ref,
+  CustomerEntity customer,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final storeId = ref.read(currentStoreProvider);
+  if (storeId == null) return;
+  try {
+    final payments = await ref
+        .read(customerRepositoryProvider)
+        .getPayments(customer.id, limit: DebtStatement.maxMovements + 1);
+    final sales = await ref
+        .read(saleRepositoryProvider)
+        .getPage(
+          storeId: storeId,
+          limit: DebtStatement.maxMovements + 1,
+          paymentMethod: PaymentMethods.credit,
+          customerId: customer.id,
+        );
+    await DebtStatementService.share(
+      DebtStatement(
+        customer: customer,
+        creditSales: sales,
+        payments: payments,
+        currency: ref.read(currencyProvider),
+        generatedAt: DateTime.now(),
+        storeName: ref
+            .read(storesProvider)
+            .valueOrNull
+            ?.where((s) => s.id == storeId)
+            .firstOrNull
+            ?.name,
+        brebKey: ref.read(brebKeyProvider),
+        brebQrPng: ref.read(brebQrProvider),
+      ),
+    );
+  } catch (_) {
+    messenger.showOmni(
+      'No se pudo generar el estado de cuenta',
+      tone: OmniTone.danger,
+    );
   }
 }
 
 /// Abre WhatsApp con el recordatorio del saldo ya escrito (enlace wa.me,
 /// gratis, sin API). El tendero lo revisa y decide si lo envía.
-extension on _CustomerMenu {
-  Future<void> _remindByWhatsApp(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final phone = WhatsApp.normalizePhone(customer.phone);
-    if (phone == null) {
-      messenger.showOmni(
-        '${customer.name} no tiene un celular válido registrado.',
-        tone: OmniTone.warning,
-      );
-      return;
-    }
-    final storeId = ref.read(currentStoreProvider);
-    final storeName = ref
-        .read(storesProvider)
-        .valueOrNull
-        ?.where((s) => s.id == storeId)
-        .firstOrNull
-        ?.name;
-    final message = WhatsApp.debtReminder(
-      customerName: customer.name,
-      debt: CurrencyFormatter.format(
-        customer.totalDebt,
-        ref.read(currencyProvider),
-      ),
-      storeName: storeName,
+Future<void> _remindByWhatsApp(
+  BuildContext context,
+  WidgetRef ref,
+  CustomerEntity customer,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final phone = WhatsApp.normalizePhone(customer.phone);
+  if (phone == null) {
+    messenger.showOmni(
+      '${customer.name} no tiene un celular válido registrado.',
+      tone: OmniTone.warning,
     );
-    final opened = await launchUrl(
-      WhatsApp.chatUri(phone, message),
-      mode: LaunchMode.externalApplication,
+    return;
+  }
+  final storeId = ref.read(currentStoreProvider);
+  final storeName = ref
+      .read(storesProvider)
+      .valueOrNull
+      ?.where((s) => s.id == storeId)
+      .firstOrNull
+      ?.name;
+  final message = WhatsApp.debtReminder(
+    customerName: customer.name,
+    debt: CurrencyFormatter.format(
+      customer.totalDebt,
+      ref.read(currencyProvider),
+    ),
+    storeName: storeName,
+  );
+  final opened = await launchUrl(
+    WhatsApp.chatUri(phone, message),
+    mode: LaunchMode.externalApplication,
+  );
+  if (!opened) {
+    messenger.showOmni(
+      'No se pudo abrir WhatsApp en este dispositivo.',
+      tone: OmniTone.danger,
     );
-    if (!opened) {
-      messenger.showOmni(
-        'No se pudo abrir WhatsApp en este dispositivo.',
-        tone: OmniTone.danger,
-      );
-    }
   }
 }
 

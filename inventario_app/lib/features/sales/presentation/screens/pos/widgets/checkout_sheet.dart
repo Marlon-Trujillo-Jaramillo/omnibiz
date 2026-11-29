@@ -168,6 +168,45 @@ class _PaymentMethodSelector extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    void select(String m) =>
+        ref.read(_paymentMethodProvider.notifier).state = m;
+
+    // Con fuente grande cuatro segmentos en fila no caben: cuadrícula 2×2.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    if (scale > OmniTypography.largeTextScale) {
+      final methods = PaymentMethods.all;
+      Widget tile(String m) => Expanded(
+        child: _PaymentTile(
+          method: m,
+          icon: _icon(m),
+          selected: m == selected,
+          enabled: m != PaymentMethods.credit || creditEnabled,
+          onTap: () => select(m),
+        ),
+      );
+      return Column(
+        key: const Key('payment-grid'),
+        children: [
+          for (var i = 0; i < methods.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: OmniSpacing.sm),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  tile(methods[i]),
+                  const SizedBox(width: OmniSpacing.sm),
+                  if (i + 1 < methods.length)
+                    tile(methods[i + 1])
+                  else
+                    const Spacer(),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
     // Cuatro métodos no caben con ícono y texto en un teléfono: por debajo de
     // ~110 px por botón se muestra solo el texto, que nunca se parte.
     return LayoutBuilder(
@@ -194,10 +233,86 @@ class _PaymentMethodSelector extends ConsumerWidget {
               ),
           ],
           selected: {selected},
-          onSelectionChanged: (s) =>
-              ref.read(_paymentMethodProvider.notifier).state = s.first,
+          onSelectionChanged: (s) => select(s.first),
         );
       },
+    );
+  }
+}
+
+/// Opción de pago de la cuadrícula (fuente grande): el texto puede ocupar
+/// varias líneas y el alto crece con él.
+class _PaymentTile extends StatelessWidget {
+  const _PaymentTile({
+    required this.method,
+    required this.icon,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+  final String method;
+  final IconData icon;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fg = !enabled
+        ? c.textDisabled
+        : selected
+        ? c.onPrimary
+        : c.textPrimary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: method,
+      excludeSemantics: true,
+      onTap: enabled ? onTap : null,
+      child: Material(
+        color: selected ? c.primary : c.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: OmniRadius.mdAll,
+          side: BorderSide(color: selected ? c.primaryText : c.borderWeak),
+        ),
+        child: InkWell(
+          onTap: enabled
+              ? () {
+                  HapticFeedback.selectionClick();
+                  onTap();
+                }
+              : null,
+          borderRadius: OmniRadius.mdAll,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: OmniSizes.controlLg),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: OmniSpacing.md,
+                vertical: OmniSpacing.sm,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: OmniSizes.iconMd, color: fg),
+                  const SizedBox(width: OmniSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      method,
+                      textAlign: TextAlign.center,
+                      style: context.text.bodyMd.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
