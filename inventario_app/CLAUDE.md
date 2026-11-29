@@ -14,6 +14,14 @@ flutter pub get
 
 No codegen: no `build_runner`, Freezed, json_serializable or Isar. Models are hand-written.
 
+## Demo web (datos de ejemplo)
+
+```bash
+flutter build web --release --base-href /omnibiz-demo/ --dart-define=DEMO_MODE=true
+```
+
+`AppConstants.demoMode` (`bool.fromEnvironment('DEMO_MODE')`, default `false`; sin el flag la app es idéntica). En demo, `main` llama a `DemoSeed.seedIfEmpty(db)` (`core/demo/demo_seed.dart`): solo con la base vacía crea una tienda de barrio (~43 productos, 12 clientes con celulares ficticios 3000000001…, 5 con fiado, 250 ventas en 4 semanas, llave Bre-B `@tiendademo`, tipo de negocio `generic`). Las ventas pasan por `SembastSaleRepository.commitSale(sale, now:)` y los abonos por `SembastCustomerRepository.registerPayment(id, amount, at:)`; `now`/`at` (opcionales, solo para el sembrado) fijan la fecha pasada, la transacción atómica es la misma. El stock inicial de cada producto es su stock final + lo vendido, así nunca queda negativo. `DemoBanner` (panel) y `DemoSection` (Ajustes → "Restablecer datos de ejemplo", con confirmación; borra products/categories/sales/customers/debt_payments y resiembra) solo se muestran en demo. Si agregas un store de datos, añádelo a `DemoSeed._dataStores`.
+
 ## Architecture
 
 **OmniBiz Automation** is an offline Flutter POS/inventory app for small businesses (retail, F&B, generic). Multi-store (sucursales) on one device. Light + dark themes (user-selectable in Ajustes: Sistema/Claro/Oscuro), Spanish UI and comments, Material 3 + Outfit font (bundled in `assets/fonts/outfit/`, OFL — no runtime font fetching).

@@ -81,7 +81,7 @@ class SembastCustomerRepository implements CustomerRepository {
   }
 
   @override
-  Future<void> registerPayment(int id, int amount) async {
+  Future<void> registerPayment(int id, int amount, {DateTime? at}) async {
     AppLogger.i(_tag, 'registerPayment(id=$id, amount=$amount)');
     if (amount <= 0) {
       throw const InvalidPaymentException('El monto debe ser mayor a cero');
@@ -99,7 +99,8 @@ class SembastCustomerRepository implements CustomerRepository {
         );
       }
       final newDebt = debt - amount;
-      final now = DateTime.now();
+      // [at] sólo lo usa el sembrado del demo (abonos con fecha pasada).
+      final now = at ?? DateTime.now();
       AppLogger.i(_tag, 'registerPayment($id): $debt - $amount = $newDebt');
       await _customers.record(id).update(txn, {
         'totalDebt': newDebt,

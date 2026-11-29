@@ -78,8 +78,10 @@ class SembastSaleRepository implements SaleRepository {
     List<RecordSnapshot<int, Map<String, Object?>>> snapshots,
   ) => snapshots.map((s) => Sale.fromMap(s.key, s.value).toEntity()).toList();
 
+  /// [now] sólo lo usa el sembrado del demo (ventas con fecha pasada): marca
+  /// `lastTransaction` del cliente. Por defecto es el momento actual.
   @override
-  Future<SaleEntity> commitSale(SaleEntity entity) async {
+  Future<SaleEntity> commitSale(SaleEntity entity, {DateTime? now}) async {
     AppLogger.i(
       _tag,
       'commitSale() total=${entity.totalAmount} method=${entity.paymentMethod} items=${entity.items.length}',
@@ -136,7 +138,7 @@ class SembastSaleRepository implements SaleRepository {
         final prev = customer['totalDebt'] as int;
         await _customers.record(entity.customerId!).update(txn, {
           'totalDebt': prev + entity.totalAmount,
-          'lastTransaction': DateTime.now().toIso8601String(),
+          'lastTransaction': (now ?? DateTime.now()).toIso8601String(),
         });
       }
       return _sales.add(txn, entity.toModel().toMap());

@@ -55,7 +55,7 @@ final brebKeyProvider = NotifierProvider<BrebKeyNotifier, String?>(
 
 /// Llave Bre-B del negocio (en almacenamiento seguro). `null` = sin configurar.
 class BrebKeyNotifier extends Notifier<String?> {
-  static const _key = 'breb_key';
+  static const storageKey = 'breb_key';
   static const _storage = FlutterSecureStorage();
 
   @override
@@ -66,7 +66,7 @@ class BrebKeyNotifier extends Notifier<String?> {
 
   Future<void> _load() async {
     try {
-      final value = await _storage.read(key: _key);
+      final value = await _storage.read(key: storageKey);
       if (value != null && value.isNotEmpty) state = value;
     } catch (_) {
       // Sin llave guardada: el cobro con Bre-B pedirá configurarla.
@@ -78,10 +78,10 @@ class BrebKeyNotifier extends Notifier<String?> {
     final cleaned = value == null ? null : BrebKey.clean(value);
     if (cleaned == null || cleaned.isEmpty) {
       state = null;
-      await _storage.delete(key: _key);
+      await _storage.delete(key: storageKey);
       return;
     }
     state = cleaned;
-    await _storage.write(key: _key, value: cleaned);
+    await _storage.write(key: storageKey, value: cleaned);
   }
 }

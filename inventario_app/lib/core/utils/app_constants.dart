@@ -1,4 +1,10 @@
 abstract final class AppConstants {
+  // ── Demo ─────────────────────────────────────────────────────────────────────
+  /// Build del demo web: `--dart-define=DEMO_MODE=true`. Siembra datos de
+  /// ejemplo en una base vacía y muestra el aviso de demo. Sin el flag la app
+  /// se comporta igual que siempre.
+  static const demoMode = bool.fromEnvironment('DEMO_MODE');
+
   // ── Auth / Seguridad ─────────────────────────────────────────────────────────
   static const lockAfter = Duration(minutes: 5);
   static const maxPinAttempts = 5;

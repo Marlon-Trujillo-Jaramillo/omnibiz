@@ -7,7 +7,7 @@ final businessTypeProvider = NotifierProvider<BusinessTypeNotifier, String?>(
 
 class BusinessTypeNotifier extends Notifier<String?> {
   final _storage = const FlutterSecureStorage();
-  static const _key = 'omni_business_type';
+  static const storageKey = 'omni_business_type';
 
   @override
   String? build() {
@@ -16,12 +16,12 @@ class BusinessTypeNotifier extends Notifier<String?> {
   }
 
   Future<void> _load() async {
-    final type = await _storage.read(key: _key);
+    final type = await _storage.read(key: storageKey);
     if (type != null) state = type;
   }
 
   Future<void> save(String type) async {
-    await _storage.write(key: _key, value: type);
+    await _storage.write(key: storageKey, value: type);
     state = type;
   }
 }
