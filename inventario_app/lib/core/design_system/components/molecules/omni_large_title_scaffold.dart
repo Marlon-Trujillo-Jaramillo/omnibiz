@@ -20,12 +20,17 @@ class OmniLargeTitleScaffold extends StatelessWidget {
     required this.body,
     this.actions,
     this.floatingActionButton,
+    this.maxWidth = OmniBreakpoints.desktop,
   });
 
   final String title;
   final Widget body;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
+
+  /// Ancho de la columna centrada: el mismo que usa el contenido de la
+  /// pantalla, para que título y contenido arranquen en la misma línea.
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +43,7 @@ class OmniLargeTitleScaffold extends StatelessWidget {
       // columna centrada (la de OmniResponsiveCenter): en pantallas anchas el
       // título no queda pegado al borde mientras la lista va centrada.
       body: OmniResponsiveCenter(
+        maxWidth: maxWidth,
         child: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
             // Título expandido a 34 pt negrita (`displayLg`), la medida del

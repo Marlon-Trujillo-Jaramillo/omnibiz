@@ -9,6 +9,7 @@ import 'package:inventario_app/app/router/app_routes.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/utils/app_currency.dart';
 import 'package:inventario_app/core/utils/currency_formatter.dart';
+import 'package:inventario_app/features/invoicing/presentation/widgets/invoicing_section.dart';
 import 'package:inventario_app/features/settings/presentation/widgets/backup_section.dart';
 import 'package:inventario_app/features/settings/presentation/widgets/demo_section.dart';
 import 'package:inventario_app/features/stores/presentation/providers/stores_notifier.dart';
@@ -34,6 +35,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return OmniLargeTitleScaffold(
       title: 'Configuración',
+      maxWidth: OmniBreakpoints.tablet + OmniSpacing.xxxl * 2,
       body: OmniResponsiveCenter(
         maxWidth: OmniBreakpoints.tablet + OmniSpacing.xxxl * 2,
         child: ListView(
@@ -102,6 +104,8 @@ class SettingsScreen extends ConsumerWidget {
             ],
             const _SectionHeader('Ventas'),
             const _ReceiptAfterSaleTile(),
+            const _SectionHeader('Facturación electrónica (DIAN)'),
+            const InvoicingSection(),
             const _SectionHeader('Cobros con Bre-B'),
             const OmniCard(
               padding: EdgeInsets.zero,

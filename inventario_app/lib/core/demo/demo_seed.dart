@@ -36,6 +36,8 @@ abstract final class DemoSeed {
     'sales',
     'customers',
     'debt_payments',
+    'pos_documents',
+    'connectivity_outages',
   ];
 
   /// Siembra sólo si [enabled] (por defecto `AppConstants.demoMode`) y la base
