@@ -1,3 +1,5 @@
+import 'package:inventario_app/shared/providers/database_provider.dart';
+import 'package:sembast/sembast_memory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -20,12 +22,21 @@ class _FakeStore extends CurrentStoreNotifier {
 
 Future<void> _pump(WidgetTester tester, {Map<String, String>? storage}) async {
   FlutterSecureStorage.setMockInitialValues(storage ?? {});
-  tester.view.physicalSize = const Size(390, 1600);
+  // Alto suficiente para que toda la pantalla de Ajustes quede construida.
+  tester.view.physicalSize = const Size(390, 2800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        databaseProvider.overrideWithValue(
+          await tester.runAsync(
+                () => databaseFactoryMemory.openDatabase(
+                  'ajustes_${DateTime.now().microsecondsSinceEpoch}.db',
+                ),
+              )
+              as Database,
+        ),
         storesProvider.overrideWith(_FakeStores.new),
         currentStoreProvider.overrideWith(_FakeStore.new),
       ],
@@ -83,5 +94,16 @@ void main() {
       expect(s.fontSize, expected.fontSize, reason: t);
       expect(s.fontWeight, expected.fontWeight, reason: t);
     }
+  });
+
+  testWidgets('la facturación electrónica viene apagada y pide activarla', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('FACTURACIÓN ELECTRÓNICA (DIAN)'), findsOneWidget);
+    expect(find.text('Desactivada'), findsOneWidget);
+    expect(find.text('Activar'), findsOneWidget);
   });
 }

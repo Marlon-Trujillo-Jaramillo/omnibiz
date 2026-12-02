@@ -16,6 +16,7 @@ import 'package:inventario_app/features/sales/domain/entities/sale_entity.dart';
 import 'package:inventario_app/features/sales/presentation/providers/cart_notifier.dart';
 import 'package:inventario_app/features/sales/presentation/providers/sales_notifier.dart';
 import 'package:inventario_app/features/inventory/presentation/providers/products_notifier.dart';
+import 'package:inventario_app/features/invoicing/presentation/providers/invoicing_providers.dart';
 import 'package:inventario_app/shared/providers/database_provider.dart';
 import 'package:inventario_app/core/receipt_service.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
@@ -415,6 +416,14 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
     ref.invalidate(customersProvider);
     ref.invalidate(productsProvider);
     cartNotifier.clear();
+    // Documento POS electrónico (solo si la sucursal lo activó): se reserva el
+    // número en local y se envía en segundo plano; sin internet queda en cola.
+    facturarVentaEnSegundoPlano(
+      ref,
+      storeId: sale.storeId,
+      saleId: sale.id,
+      total: sale.totalAmount,
+    ).ignore();
     if (mounted) {
       final amount = ref.formatSaleMoney(sale.totalAmount, sale.currencyCode);
       // El overlay raíz sobrevive al cierre de los modales.

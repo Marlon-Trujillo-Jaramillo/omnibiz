@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:inventario_app/core/demo/demo_banner.dart';
 import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/utils/date_formatter.dart';
+import 'package:inventario_app/features/invoicing/presentation/widgets/invoicing_section.dart';
 import 'package:inventario_app/features/inventory/domain/entities/product_entity.dart';
 import 'package:inventario_app/features/inventory/presentation/widgets/suggested_order_sheet.dart';
 import 'package:inventario_app/shared/providers/currency_provider.dart';
@@ -116,6 +117,10 @@ class DashboardScreen extends ConsumerWidget {
                 SliverPadding(
                   padding: EdgeInsets.symmetric(horizontal: pad),
                   sliver: const SliverToBoxAdapter(child: DemoBanner()),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: pad),
+                  sliver: const SliverToBoxAdapter(child: ContingenciaBanner()),
                 ),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
