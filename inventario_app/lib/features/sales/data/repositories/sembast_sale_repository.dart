@@ -97,6 +97,7 @@ class SembastSaleRepository implements SaleRepository {
     final newId = await _db.transaction((txn) async {
       // 1. Leer y validar TODO antes de escribir nada.
       final newStocks = <int, int>{};
+      final costs = <int, int>{};
       for (final MapEntry(key: productId, value: qty) in requested.entries) {
         final name = entity.items
             .firstWhere((i) => i.productId == productId)
@@ -115,6 +116,7 @@ class SembastSaleRepository implements SaleRepository {
           );
         }
         newStocks[productId] = stock - qty;
+        costs[productId] = value['costPrice'] as int? ?? 0;
       }
 
       Map<String, Object?>? customer;
@@ -149,7 +151,17 @@ class SembastSaleRepository implements SaleRepository {
           'lastTransaction': (now ?? DateTime.now()).toIso8601String(),
         });
       }
-      return _sales.add(txn, entity.toModel().toMap());
+      // El costo se congela al vender: si después cambia el costo del
+      // producto, la ganancia de esta venta no cambia.
+      final map = entity.toModel().toMap();
+      map['items'] = [
+        for (final item in map['items'] as List)
+          {
+            ...(item as Map<String, dynamic>),
+            'unitCost': costs[item['productId']],
+          },
+      ];
+      return _sales.add(txn, map);
     });
 
     AppLogger.i(_tag, 'commitSale() → venta id=$newId ✓');

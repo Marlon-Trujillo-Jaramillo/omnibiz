@@ -472,10 +472,10 @@ class _QuickActionsGrid extends StatelessWidget {
         path: '/dashboard/analytics',
       ),
       (
-        label: 'Categorías',
-        icon: LucideIcons.tags,
+        label: 'Ganancia',
+        icon: LucideIcons.piggyBank,
         color: c.teal,
-        path: '/dashboard/categories',
+        path: '/dashboard/profit',
       ),
     ];
 
@@ -879,6 +879,11 @@ class _DashboardDrawer extends StatelessWidget {
         icon: LucideIcons.barChart3,
         label: 'Análisis',
         path: '/dashboard/analytics',
+      ),
+      (
+        icon: LucideIcons.piggyBank,
+        label: 'Ganancia',
+        path: '/dashboard/profit',
       ),
       (icon: LucideIcons.store, label: 'Sucursales', path: '/dashboard/stores'),
       (

@@ -66,6 +66,7 @@ class SaleItem {
     required this.unitPrice,
     required this.totalPrice,
     required this.selectedVariants,
+    this.unitCost,
   });
 
   final int productId;
@@ -77,6 +78,10 @@ class SaleItem {
   final int totalPrice;
   final List<String> selectedVariants;
 
+  /// Costo unitario (centavos) del producto al momento de vender; null en
+  /// ventas anteriores a que se guardara.
+  final int? unitCost;
+
   Map<String, dynamic> toMap() => {
     'productId': productId,
     'productName': productName,
@@ -84,6 +89,7 @@ class SaleItem {
     'unitPrice': unitPrice,
     'totalPrice': totalPrice,
     'selectedVariants': selectedVariants,
+    if (unitCost != null) 'unitCost': unitCost,
   };
 
   static SaleItem fromMap(Map<String, dynamic> map) => SaleItem(
@@ -93,5 +99,6 @@ class SaleItem {
     unitPrice: map['unitPrice'] as int,
     totalPrice: map['totalPrice'] as int,
     selectedVariants: List<String>.from(map['selectedVariants'] as List),
+    unitCost: map['unitCost'] as int?,
   );
 }
