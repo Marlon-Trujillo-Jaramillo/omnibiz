@@ -1,11 +1,11 @@
 {
-    "name": "inventario_app",
-    "short_name": "inventario_app",
+    "name": "OmniBiz — punto de venta",
+    "short_name": "OmniBiz",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F6F5FC",
     "theme_color": "#C9C2F7",
-    "description": "A new Flutter project.",
+    "description": "Punto de venta e inventario para tiendas de barrio, sin internet.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
