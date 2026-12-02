@@ -35,6 +35,7 @@ class ProcessSaleUseCase {
         InsufficientStockRejection() => StockFailure(e.message),
         ProductNotFoundRejection() => NotFoundFailure(e.message),
         InvalidSaleRejection() => ValidationFailure(e.message),
+        CreditLimitRejection() => ValidationFailure(e.message),
       });
     } catch (e, st) {
       AppLogger.e(_tag, 'execute() → excepción inesperada', e, st);

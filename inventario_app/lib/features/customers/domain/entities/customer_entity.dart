@@ -8,6 +8,7 @@ class CustomerEntity {
     this.phone,
     this.email,
     this.lastTransaction,
+    this.creditLimit,
   });
 
   final int id;
@@ -21,7 +22,19 @@ class CustomerEntity {
   final String? email;
   final DateTime? lastTransaction;
 
+  /// Cupo máximo de fiado en centavos; null = sin límite.
+  final int? creditLimit;
+
   bool get hasDebt => totalDebt > 0;
+
+  /// Lo que aún se le puede fiar; null si no tiene cupo.
+  int? get creditAvailable => creditLimit == null
+      ? null
+      : (creditLimit! - totalDebt).clamp(0, creditLimit!);
+
+  /// Si fiarle [amount] más lo pasaría de su cupo.
+  bool exceedsCredit(int amount) =>
+      creditLimit != null && totalDebt + amount > creditLimit!;
 
   String get initials {
     final parts = name.trim().split(' ');
@@ -49,6 +62,7 @@ class CustomerEntity {
       phone: phone ?? this.phone,
       email: email ?? this.email,
       lastTransaction: lastTransaction ?? this.lastTransaction,
+      creditLimit: creditLimit,
     );
   }
 }

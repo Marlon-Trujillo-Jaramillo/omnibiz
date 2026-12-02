@@ -8,6 +8,7 @@ class Customer {
     this.phone,
     this.email,
     this.lastTransaction,
+    this.creditLimit,
   });
 
   final int id;
@@ -21,6 +22,9 @@ class Customer {
   final DateTime? lastTransaction;
   final int storeId;
 
+  /// Cupo máximo de fiado en centavos; null = sin límite.
+  final int? creditLimit;
+
   Map<String, dynamic> toMap() => {
     'name': name,
     'phone': phone,
@@ -29,6 +33,7 @@ class Customer {
     'createdAt': createdAt.toIso8601String(),
     'lastTransaction': lastTransaction?.toIso8601String(),
     'storeId': storeId,
+    'creditLimit': creditLimit,
   };
 
   static Customer fromMap(int id, Map<String, dynamic> map) => Customer(
@@ -42,5 +47,6 @@ class Customer {
         ? DateTime.parse(map['lastTransaction'] as String)
         : null,
     storeId: map['storeId'] as int? ?? 0,
+    creditLimit: map['creditLimit'] as int?,
   );
 }

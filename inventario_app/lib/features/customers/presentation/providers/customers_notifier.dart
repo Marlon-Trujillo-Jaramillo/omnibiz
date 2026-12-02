@@ -36,6 +36,14 @@ class CustomersNotifier extends AsyncNotifier<List<CustomerEntity>> {
     AppLogger.i(_tag, 'registerPayment() → ok');
   }
 
+  Future<void> setCreditLimit(int customerId, int? limit) async {
+    AppLogger.i(_tag, 'setCreditLimit(id=$customerId, limit=$limit)');
+    await ref
+        .read(customerRepositoryProvider)
+        .setCreditLimit(customerId, limit);
+    ref.invalidateSelf();
+  }
+
   Future<void> delete(int id) async {
     AppLogger.i(_tag, 'delete($id)');
     await ref.read(customerRepositoryProvider).delete(id);

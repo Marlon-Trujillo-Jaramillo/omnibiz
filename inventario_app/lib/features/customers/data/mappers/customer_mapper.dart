@@ -11,6 +11,7 @@ extension CustomerModelMapper on Customer {
     phone: phone,
     email: email,
     lastTransaction: lastTransaction,
+    creditLimit: creditLimit,
   );
 }
 
@@ -24,5 +25,6 @@ extension CustomerEntityMapper on CustomerEntity {
     phone: phone,
     email: email,
     lastTransaction: lastTransaction,
+    creditLimit: creditLimit,
   );
 }

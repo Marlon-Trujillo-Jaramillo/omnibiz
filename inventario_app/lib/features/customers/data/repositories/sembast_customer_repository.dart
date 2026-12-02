@@ -64,6 +64,19 @@ class SembastCustomerRepository implements CustomerRepository {
   }
 
   @override
+  Future<void> setCreditLimit(int id, int? limit) async {
+    if (limit != null && limit < 0) {
+      throw const InvalidPaymentException('El cupo no puede ser negativo');
+    }
+    await _db.transaction((txn) async {
+      if (await _customers.record(id).get(txn) == null) {
+        throw const InvalidPaymentException('Cliente no encontrado');
+      }
+      await _customers.record(id).update(txn, {'creditLimit': limit});
+    });
+  }
+
+  @override
   Future<void> delete(int id) async {
     AppLogger.i(_tag, 'delete($id)');
     await _db.transaction((txn) async {

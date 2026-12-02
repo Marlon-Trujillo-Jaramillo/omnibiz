@@ -275,6 +275,20 @@ class _CustomerTile extends ConsumerWidget {
                         style: context.text.caption.tabular,
                       ),
                     ],
+                    if (customer.creditLimit != null) ...[
+                      const SizedBox(height: OmniSpacing.xxs),
+                      Text(
+                        customer.creditAvailable == 0
+                            ? 'Cupo de ${ref.formatMoney(customer.creditLimit!)} lleno'
+                            : 'Cupo: le quedan ${ref.formatMoney(customer.creditAvailable!)} '
+                                  'de ${ref.formatMoney(customer.creditLimit!)}',
+                        style: context.text.caption.tabular.copyWith(
+                          color: customer.creditAvailable == 0
+                              ? context.colors.danger
+                              : null,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -421,8 +435,21 @@ class _CustomerMenu extends ConsumerWidget {
         size: OmniSizes.iconSm,
         color: c.textMuted,
       ),
-      onSelected: (_) => _delete(context, ref),
+      onSelected: (v) => v == 'limit'
+          ? showDialog<void>(
+              context: context,
+              builder: (_) => _CreditLimitDialog(customer: customer, ref: ref),
+            )
+          : _delete(context, ref),
       itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'limit',
+          child: _MenuRow(
+            icon: LucideIcons.gauge,
+            label: 'Cupo de fiado',
+            color: c.textPrimary,
+          ),
+        ),
         PopupMenuItem(
           value: 'delete',
           child: _MenuRow(
@@ -664,6 +691,111 @@ class _AddCustomerDialogState extends State<_AddCustomerDialog> {
               validator: FormValidators.phone,
               textInputAction: TextInputAction.done,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Cupo de fiado ──────────────────────────────────────────────────────────────
+/// Fija o quita el máximo que se le puede fiar al cliente. La caja no deja
+/// vender fiado por encima (se valida también dentro de la transacción).
+class _CreditLimitDialog extends StatefulWidget {
+  const _CreditLimitDialog({required this.customer, required this.ref});
+  final CustomerEntity customer;
+  final WidgetRef ref;
+
+  @override
+  State<_CreditLimitDialog> createState() => _CreditLimitDialogState();
+}
+
+class _CreditLimitDialogState extends State<_CreditLimitDialog> {
+  late final _ctrl = TextEditingController(
+    text: widget.customer.creditLimit == null
+        ? ''
+        : Money.toInput(widget.customer.creditLimit!),
+  );
+  final _formKey = GlobalKey<FormState>();
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(int? limit) async {
+    if (_submitting) return;
+    if (limit != null && !_formKey.currentState!.validate()) return;
+    setState(() => _submitting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.ref
+          .read(customersProvider.notifier)
+          .setCreditLimit(widget.customer.id, limit);
+    } catch (_) {
+      if (mounted) setState(() => _submitting = false);
+      messenger.showOmni('No se pudo guardar el cupo.', tone: OmniTone.danger);
+      return;
+    }
+    if (mounted) Navigator.pop(context);
+    messenger.showOmni(
+      limit == null ? 'Cupo quitado' : 'Cupo guardado',
+      tone: OmniTone.success,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final debe = widget.customer.totalDebt;
+    return Form(
+      key: _formKey,
+      child: OmniDialog(
+        title: 'Cupo de fiado',
+        subtitle: widget.customer.name,
+        icon: LucideIcons.gauge,
+        actions: OmniDialogActions(
+          onCancel: () => Navigator.pop(context),
+          onConfirm: () => _save(Money.parse(_ctrl.text)),
+          confirmLabel: 'Guardar',
+          loading: _submitting,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Lo máximo que le puedes fiar. Hoy debe '
+              '${widget.ref.formatMoney(debe)}.',
+              style: context.text.bodySm,
+            ),
+            const SizedBox(height: OmniSpacing.base),
+            OmniTextField(
+              controller: _ctrl,
+              label: 'Cupo máximo',
+              prefixIcon: LucideIcons.dollarSign,
+              autofocus: true,
+              tabularDigits: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
+              validator: (v) => FormValidators.money(v, 'Cupo'),
+            ),
+            if (widget.customer.creditLimit != null) ...[
+              const SizedBox(height: OmniSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OmniButton(
+                  label: 'Quitar cupo (sin límite)',
+                  variant: OmniButtonVariant.ghost,
+                  size: OmniButtonSize.sm,
+                  onPressed: () => _save(null),
+                ),
+              ),
+            ],
           ],
         ),
       ),
