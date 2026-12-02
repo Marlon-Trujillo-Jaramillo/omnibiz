@@ -84,6 +84,8 @@ class DashboardScreen extends ConsumerWidget {
       const SalesChart(),
     ];
     final operations = <Widget>[
+      const _PreguntaATuTienda(),
+      const SizedBox(height: OmniSpacing.xl),
       const OmniSectionHeader(title: 'Accesos rápidos'),
       const SizedBox(height: OmniSpacing.md),
       _QuickActionsGrid(businessType: businessType),
@@ -985,6 +987,53 @@ class _NewSaleFab extends StatelessWidget {
         backgroundColor: OmniPalette.transparent,
         icon: const Icon(LucideIcons.shoppingCart),
         label: const Text('Nueva venta'),
+      ),
+    );
+  }
+}
+
+/// Entrada al asistente: una barra tipo buscador, fácil de encontrar sin
+/// romper la cuadrícula de accesos rápidos.
+class _PreguntaATuTienda extends StatelessWidget {
+  const _PreguntaATuTienda();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      label: 'Pregúntale a tu tienda',
+      child: OmniCard(
+        onTap: () => context.go('/dashboard/assistant'),
+        child: Row(
+          children: [
+            OmniIconAvatar(
+              icon: LucideIcons.messageCircle,
+              color: c.primaryText,
+              background: c.primaryBg,
+            ),
+            const SizedBox(width: OmniSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Pregúntale a tu tienda', style: context.text.headingSm),
+                  Text(
+                    '¿Qué se me está acabando? ¿Quién me debe?',
+                    style: context.text.bodySm.copyWith(color: c.textSecondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              LucideIcons.chevronRight,
+              color: c.textMuted,
+              size: OmniSizes.iconMd,
+            ),
+          ],
+        ),
       ),
     );
   }

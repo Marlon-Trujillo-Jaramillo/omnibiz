@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   static const analytics = 'analytics';
   static const settings = 'settings';
   static const stores = 'stores';
+  static const assistant = 'assistant';
 
   // ── Paths completos para navegación programática ─────────────────────────────
   static String dashboardTyped(String type) => '/dashboard?type=$type';
