@@ -11,6 +11,7 @@ import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/error/error_mapper.dart';
 import 'package:inventario_app/core/utils/app_currency.dart';
 import 'package:inventario_app/core/utils/app_result.dart';
+import 'package:inventario_app/features/customers/domain/entities/customer_entity.dart';
 import 'package:inventario_app/features/customers/presentation/providers/customers_notifier.dart';
 import 'package:inventario_app/features/sales/domain/entities/sale_entity.dart';
 import 'package:inventario_app/features/sales/presentation/providers/cart_notifier.dart';
@@ -42,6 +43,12 @@ class CheckoutSheet extends ConsumerWidget {
         ? customers.where((c) => c.id == selectedCustId).firstOrNull
         : null;
     final total = session.total;
+    // El cupo de fiado se valida antes de confirmar (y otra vez en la
+    // transacción): pasarse no deja confirmar.
+    final overLimit =
+        customer != null &&
+        method == PaymentMethods.credit &&
+        customer.exceedsCredit(total);
 
     // Fiado sin cliente no es válido: si se quita el cliente, volver a Efectivo.
     ref.listen(cartProvider.select((s) => s.selectedCustomerId), (_, next) {
@@ -62,6 +69,7 @@ class CheckoutSheet extends ConsumerWidget {
             ? PaymentMethods.cash
             : method,
         businessContext: businessContext,
+        blocked: overLimit,
       ),
       subtitle:
           '${session.itemCount} artículo${session.itemCount == 1 ? '' : 's'}',
@@ -93,10 +101,12 @@ class CheckoutSheet extends ConsumerWidget {
             child: customer != null && method == PaymentMethods.credit
                 ? Padding(
                     padding: const EdgeInsets.only(top: OmniSpacing.md),
-                    child: _FiadoWarning(
-                      customerName: customer.name,
-                      total: total,
-                    ),
+                    child: overLimit
+                        ? _CupoExcedido(customer: customer)
+                        : _FiadoWarning(
+                            customerName: customer.name,
+                            total: total,
+                          ),
                   )
                 : const SizedBox(width: double.infinity),
           ),
@@ -336,13 +346,37 @@ class _FiadoWarning extends ConsumerWidget {
   }
 }
 
+class _CupoExcedido extends ConsumerWidget {
+  const _CupoExcedido({required this.customer});
+  final CustomerEntity customer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final disponible = customer.creditAvailable ?? 0;
+    return OmniBanner(
+      tone: OmniTone.danger,
+      icon: LucideIcons.gauge,
+      title: 'Supera el cupo de fiado',
+      message: disponible == 0
+          ? '${customer.name} ya usó todo su cupo de '
+                '${ref.formatMoney(customer.creditLimit!)}. Cobra en efectivo, '
+                'tarjeta o Bre-B, o pídele un abono.'
+          : 'A ${customer.name} solo le puedes fiar '
+                '${ref.formatMoney(disponible)} más '
+                '(cupo de ${ref.formatMoney(customer.creditLimit!)}).',
+    );
+  }
+}
+
 // ── Confirm button ─────────────────────────────────────────────────────────────
 class _ConfirmButton extends ConsumerStatefulWidget {
   const _ConfirmButton({
     required this.total,
     required this.method,
     required this.businessContext,
+    this.blocked = false,
   });
+  final bool blocked;
   final int total;
   final String method;
   final String businessContext;
@@ -457,7 +491,7 @@ class _ConfirmButtonState extends ConsumerState<_ConfirmButton> {
     return OmniButton(
       label: 'Confirmar venta',
       variant: OmniButtonVariant.accent,
-      onPressed: _loading || storeId == null || brebMissing
+      onPressed: _loading || storeId == null || brebMissing || widget.blocked
           ? null
           : () => _confirm(storeId),
       loading: _loading,

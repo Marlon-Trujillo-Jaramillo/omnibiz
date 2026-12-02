@@ -8,6 +8,10 @@ abstract interface class CustomerRepository {
 
   /// Elimina el cliente y sus abonos. Lanza [CustomerHasDebtException] si aún
   /// debe dinero: borrarlo haría desaparecer la cuenta por cobrar sin rastro.
+  /// Fija el cupo de fiado (centavos, ≥ 0) o lo quita con null. Solo toca
+  /// ese campo: no pisa la deuda aunque cambie al mismo tiempo.
+  Future<void> setCreditLimit(int id, int? limit);
+
   Future<void> delete(int id);
 
   /// Abono a la deuda ([amount] en centavos), validado dentro de la

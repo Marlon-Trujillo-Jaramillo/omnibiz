@@ -54,3 +54,8 @@ final class InsufficientStockRejection extends SaleRejection {
 final class InvalidSaleRejection extends SaleRejection {
   const InvalidSaleRejection(super.message);
 }
+
+/// Fiar la venta pasaría al cliente de su cupo de fiado.
+final class CreditLimitRejection extends SaleRejection {
+  const CreditLimitRejection(super.message);
+}

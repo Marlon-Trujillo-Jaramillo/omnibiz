@@ -197,6 +197,12 @@ abstract final class DemoSeed {
           paymentsDone++;
       }
     }
+    // Cupos de fiado (después de las ventas, para no frenarlas): uno lleno
+    // y otro con $50.000 libres, así el demo muestra los dos casos.
+    for (final (i, libre) in [(0, 0), (1, 5000000)]) {
+      final c = (await customers.getById(customerAt(i).id))!;
+      await customers.setCreditLimit(c.id, c.totalDebt + libre);
+    }
     AppLogger.i(
       _tag,
       'Demo sembrado: ${_catalog.length} productos, ${_customerNames.length} '

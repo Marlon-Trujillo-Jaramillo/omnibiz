@@ -136,6 +136,14 @@ class SembastSaleRepository implements SaleRepository {
       }
       if (entity.paymentMethod == PaymentMethods.credit && customer != null) {
         final prev = customer['totalDebt'] as int;
+        // El cupo se valida dentro de la transacción: dos ventas fiadas a la
+        // vez no pueden pasarlo entre las dos.
+        final limit = customer['creditLimit'] as int?;
+        if (limit != null && prev + entity.totalAmount > limit) {
+          throw CreditLimitRejection(
+            'La venta supera el cupo de fiado de ${customer['name']}',
+          );
+        }
         await _customers.record(entity.customerId!).update(txn, {
           'totalDebt': prev + entity.totalAmount,
           'lastTransaction': (now ?? DateTime.now()).toIso8601String(),
