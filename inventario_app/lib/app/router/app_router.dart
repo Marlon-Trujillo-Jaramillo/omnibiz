@@ -5,6 +5,7 @@ import 'package:inventario_app/core/design_system/design_system.dart';
 import 'package:inventario_app/core/error/error_mapper.dart';
 import 'package:inventario_app/core/error/failures.dart';
 import 'package:inventario_app/features/assistant/presentation/screens/store_assistant_screen.dart';
+import 'package:inventario_app/features/profit/presentation/screens/ganancia_screen.dart';
 import 'package:inventario_app/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:inventario_app/shared/providers/business_type_provider.dart';
 import 'package:inventario_app/features/auth/presentation/screens/lock_screen.dart';
@@ -124,6 +125,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.assistant,
             builder: (_, __) => const StoreAssistantScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.profit,
+            builder: (_, __) => const GananciaScreen(),
           ),
         ],
       ),

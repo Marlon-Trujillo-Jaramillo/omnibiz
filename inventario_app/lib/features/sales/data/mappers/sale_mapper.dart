@@ -25,6 +25,7 @@ extension SaleItemModelMapper on SaleItem {
     unitPrice: unitPrice,
     totalPrice: totalPrice,
     selectedVariants: selectedVariants,
+    unitCost: unitCost,
   );
 }
 
@@ -52,6 +53,7 @@ extension SaleItemEntityMapper on SaleItemEntity {
     unitPrice: unitPrice,
     totalPrice: totalPrice,
     selectedVariants: selectedVariants,
+    unitCost: unitCost,
   );
 }
 

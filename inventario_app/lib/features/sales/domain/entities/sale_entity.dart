@@ -107,6 +107,7 @@ class SaleItemEntity {
     required this.unitPrice,
     required this.totalPrice,
     required this.selectedVariants,
+    this.unitCost,
   });
 
   final int productId;
@@ -119,4 +120,8 @@ class SaleItemEntity {
   /// Centavos.
   final int totalPrice;
   final List<String> selectedVariants;
+
+  /// Costo unitario (centavos) al vender; lo pone `commitSale`. null en
+  /// ventas viejas: ahí se usa el costo actual del producto.
+  final int? unitCost;
 }

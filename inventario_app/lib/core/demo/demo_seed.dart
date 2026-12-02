@@ -4,6 +4,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sembast/sembast.dart';
 import 'package:inventario_app/core/utils/app_constants.dart';
 import 'package:inventario_app/core/utils/app_logger.dart';
+import 'package:inventario_app/features/profit/data/sembast_gastos_repository.dart';
+import 'package:inventario_app/features/profit/domain/gasto.dart';
 import 'package:inventario_app/features/customers/data/repositories/sembast_customer_repository.dart';
 import 'package:inventario_app/features/customers/domain/entities/customer_entity.dart';
 import 'package:inventario_app/features/inventory/data/repositories/sembast_product_repository.dart';
@@ -30,6 +32,17 @@ abstract final class DemoSeed {
   static const salesCount = 250;
 
   static final _stores = intMapStoreFactory.store('stores');
+
+  /// Tienda pequeña atendida por sus dueños (sin nómina): con ~\$3,3 M de
+  /// ventas al mes deja una ganancia real modesta, como en la vida real.
+  static const _gastosDelMes = [
+    (1, CategoriaGasto.arriendo, 350000, 'Local'),
+    (5, CategoriaGasto.servicios, 95000, 'Luz'),
+    (8, CategoriaGasto.servicios, 40000, 'Agua'),
+    (10, CategoriaGasto.servicios, 55000, 'Internet y celular'),
+    (20, CategoriaGasto.transporte, 40000, 'Domicilios'),
+  ];
+
   static const _dataStores = [
     'products',
     'categories',
@@ -38,6 +51,7 @@ abstract final class DemoSeed {
     'debt_payments',
     'pos_documents',
     'connectivity_outages',
+    'expenses',
   ];
 
   /// Siembra sólo si [enabled] (por defecto `AppConstants.demoMode`) y la base
@@ -197,6 +211,29 @@ abstract final class DemoSeed {
           paymentsDone++;
       }
     }
+    // Gastos del negocio: este mes (lo corrido) y el anterior completo.
+    final gastos = SembastGastosRepository(db);
+    for (final mes in [
+      DateTime(now.year, now.month - 1),
+      DateTime(now.year, now.month),
+    ]) {
+      for (final (dia, cat, pesos, nota) in _gastosDelMes) {
+        final fecha = DateTime(mes.year, mes.month, dia, 9);
+        // Día 30 en febrero se correría a marzo: se omite.
+        if (fecha.isAfter(now) || fecha.month != mes.month) continue;
+        await gastos.agregar(
+          Gasto(
+            id: 0,
+            storeId: storeId,
+            categoria: cat,
+            monto: pesos * 100,
+            fecha: fecha,
+            nota: nota,
+          ),
+        );
+      }
+    }
+
     // Cupos de fiado (después de las ventas, para no frenarlas): uno lleno
     // y otro con $50.000 libres, así el demo muestra los dos casos.
     for (final (i, libre) in [(0, 0), (1, 5000000)]) {
