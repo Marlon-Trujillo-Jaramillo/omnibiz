@@ -36,11 +36,11 @@ Everything runs on the device: no backend, no accounts, no internet required. Th
 | Architecture | Clean Architecture per feature (`domain → data → presentation`), Riverpod 2 without code generation, go_router with route guards |
 | Encrypted storage | sembast database encrypted with **AES-256-GCM**; the key lives in the Keychain / Keystore through `flutter_secure_storage`; versioned, safe migrations |
 | Exact money | All amounts are integers in **cents**, so totals never drift from floating-point rounding |
-| Access security | PIN derived with **PBKDF2**, progressive lockout after failed attempts, biometric unlock |
+| Access security | PIN derived with **PBKDF2**, progressive lockout after failed attempts, biometric unlock. The PIN guards the app's screens; it is not the database key (that one lives in the Keychain / Keystore), so it protects against someone holding the unlocked phone, not against a rooted or forensically imaged device |
 | Consistency | Checkout is a single transaction: no half-written sales if the app is killed mid-operation |
 | Backups | Portable `.omnibak` files: key derived from a backup password (PBKDF2-HMAC-SHA256, 210k iterations), AES-256-GCM with the header as AAD, KDF in an isolate. Restore migrates old schemas in an in-memory copy, then swaps all data in one transaction |
 | Fully offline | Fonts and assets are bundled; the app never calls the network, and the release APK is built **without the INTERNET permission** |
-| Quality | **292 tests** and `flutter analyze` with no issues, enforced by GitHub Actions |
+| Quality | **331 tests** and `flutter analyze` with no issues, enforced by GitHub Actions |
 
 The full technical and functional analysis (architecture, data model, security flow, every feature, risks and recommendations) is in [`inventario_app/docs/ANALISIS_TECNICO.md`](inventario_app/docs/ANALISIS_TECNICO.md) (Spanish).
 

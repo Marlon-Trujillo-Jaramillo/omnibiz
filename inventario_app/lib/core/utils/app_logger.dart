@@ -8,6 +8,9 @@ abstract final class AppLogger {
   static void w(String tag, String msg) => _log(_Level.warn, tag, msg);
   static void e(String tag, String msg, [Object? err, StackTrace? st]) {
     _log(_Level.error, tag, msg);
+    // El error y el stack pueden traer datos de clientes: igual que el resto,
+    // nada sale del modo debug (debugPrint sí escribe en el logcat de release).
+    if (!kDebugMode) return;
     if (err != null) debugPrint('   ↳ ERROR: $err');
     if (st != null) debugPrint('   ↳ STACK:\n$st');
   }
